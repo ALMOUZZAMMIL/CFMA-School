@@ -37,7 +37,7 @@ r.post('/first-run', (req, res, next) => {
   let id;
   db.get().transaction(() => {
     if (!noAccounts()) return; // someone was faster: never a second "first" account
-    id = db.get().prepare("INSERT INTO users (username, password_hash, full_name, role, language, must_change_password) VALUES (?, ?, ?, 'admin', ?, 0)")
+    id = db.get().prepare("INSERT INTO users (username, password_hash, full_name, role, language, must_change_password, is_technical) VALUES (?, ?, ?, 'admin', ?, 0, 1)")
       .run(values.username, auth.hashPassword(pw), values.full_name, res.locals.lang).lastInsertRowid;
   })();
   if (!id) return res.redirect('/login');

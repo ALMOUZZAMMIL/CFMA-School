@@ -21,6 +21,7 @@
   </div>
   <label class="check"><input type="checkbox" name="allow_account_requests" value="1" <%= settings.allow_account_requests === '1' ? 'checked' : '' %>> <%= t('settings.allow_account_requests') %></label>
 
+  <% if (user.is_technical) { %>
   <h2><%= t('settings.brand') %></h2>
   <p class="help"><%= t('settings.brandHelp') %></p>
   <div class="brand-row">
@@ -32,6 +33,7 @@
     </div>
   </div>
 
+  <% } %>
   <h2><%= t('settings.alerts') %></h2>
   <fieldset><legend><%= t('settings.parent_absence_alert') %></legend><div class="choice-row">
     <label class="choice"><input type="radio" name="parent_absence_alert" value="none" <%= settings.parent_absence_alert === 'none' ? 'checked' : '' %>> <%= t('settings.alertNone') %></label>

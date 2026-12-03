@@ -11,4 +11,6 @@ module.exports = [
   require('./007-plan-schedule'),
   require('./008-fingerprint-scanner'),
   require('./009-scanner-commands'),
+  require('./010-calendar-edits'),
+  require('./011-technical-manager'),
 ];

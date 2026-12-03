@@ -1,0 +1,34 @@
+<%- include('partials/head') %>
+<% var isNew = !ev.id; var action = holiday ? (isNew ? '/calendar/holidays' : '/calendar/holidays/' + ev.id) : (isNew ? '/calendar/events' : '/calendar/events/' + ev.id); %>
+<div class="page-head"><h1><%= title %></h1><a class="btn" href="/calendar"><%= t('nav.calendar') %></a></div>
+<% if (holiday) { %><p class="help"><%= t('calendar.holidayHelp') %></p><% } else if (!isNew && ev.source === 'import') { %><p class="help"><%= t('calendar.importedHelp') %></p><% } %>
+<% if (ev.note) { %><p class="help cal-check"><%= t('calendar.toConfirm') %> <%= ev.note %></p><% } %>
+<section class="card">
+  <form method="post" action="<%= action %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (!holiday) { %>
+    <label for="ev-cat"><%= t('calendar.type') %></label>
+    <select id="ev-cat" name="category"><% cats.forEach(function (c) { %><option value="<%= c %>" <%= ev.category === c ? 'selected' : '' %>><%= t('calendar.cat.' + c) %></option><% }) %></select>
+    <% } %>
+    <div class="grid-2">
+      <div><label for="ev-start"><%= t('exams.from') %></label><input id="ev-start" type="date" name="start_date" value="<%= ev.start_date || '' %>" required></div>
+      <div><label for="ev-end"><%= t('exams.to') %></label><input id="ev-end" type="date" name="end_date" value="<%= ev.end_date || '' %>"><p class="help"><%= t('calendar.oneDayHelp') %></p></div>
+      <div><label for="ev-fr"><%= t('calendar.titleFr') %></label><input id="ev-fr" name="title_fr" value="<%= ev.title_fr || '' %>" maxlength="<%= holiday ? 95 : 200 %>"></div>
+      <div><label for="ev-en"><%= t('calendar.titleEn') %></label><input id="ev-en" name="title_en" value="<%= ev.title_en || '' %>" maxlength="<%= holiday ? 95 : 200 %>"></div>
+      <% if (!holiday) { %>
+      <div><label for="ev-afr"><%= t('calendar.audienceFr') %></label><input id="ev-afr" name="audience_fr" value="<%= ev.audience_fr || '' %>" maxlength="200"></div>
+      <div><label for="ev-aen"><%= t('calendar.audienceEn') %></label><input id="ev-aen" name="audience_en" value="<%= ev.audience_en || '' %>" maxlength="200"></div>
+      <div><label for="ev-venue"><%= t('calendar.venue') %></label><input id="ev-venue" name="venue" value="<%= ev.venue || '' %>" maxlength="200"></div>
+      <div><label for="ev-pause"><%= t('exams.lessons') %></label><select id="ev-pause" name="pauses_lessons"><option value="1" <%= ev.pauses_lessons === 0 ? '' : 'selected' %>><%= t('exams.pause') %></option><option value="0" <%= ev.pauses_lessons === 0 ? 'selected' : '' %>><%= t('exams.continue') %></option></select><p class="help"><%= t('calendar.pauseHelp') %></p></div>
+      <% } %>
+    </div>
+    <button class="btn btn-primary"><%= t('common.save') %></button>
+  </form>
+</section>
+<% if (!isNew) { %>
+<form method="post" action="<%= action %>/delete" data-confirm="<%= t(holiday ? 'calendar.confirmDeleteHoliday' : 'calendar.confirmDelete') %>" class="no-print">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <button class="linkbtn danger"><%= t('common.delete') %></button>
+</form>
+<% } %>
+<%- include('partials/foot') %>

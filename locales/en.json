@@ -866,7 +866,10 @@
     "emailHelp": "Optional. The person can sign in with it instead of the username.",
     "emailTaken": "this email address is already used by another account.",
     "pickClass": "Choose a class to see and edit its courses and weekly slots.",
-    "courseCount": "Courses: {n}"
+    "courseCount": "Courses: {n}",
+    "technical": "Technical manager",
+    "technicalHelp": "Can install updates and change the logo and colours, and no school administrator can change, reset or switch off this account. Keep it for the person who maintains the app.",
+    "technicalLocked": "This is the technical manager's account (the person who maintains the app). Only a technical manager can change it or reset its password."
   },
   "settings": {
     "school": "School",
@@ -1302,7 +1305,24 @@
       "admin": "Staff",
       "holiday": "Holiday",
       "other": "Other"
-    }
+    },
+    "addEvent": "Add an event",
+    "addHoliday": "Add a holiday",
+    "editEvent": "Change an event",
+    "editHoliday": "Change a holiday",
+    "editNamed": "Change: {name}",
+    "type": "Type",
+    "titleFr": "Title (French)",
+    "titleEn": "Title (English)",
+    "audienceFr": "For whom (French)",
+    "audienceEn": "For whom (English)",
+    "venue": "Place",
+    "oneDayHelp": "Leave empty for a single day.",
+    "pauseHelp": "Only used for an evaluation: whether lessons stop during it.",
+    "holidayHelp": "A day or period without classes. Lessons, attendance and the curriculum tracker skip these days.",
+    "importedHelp": "This event comes from the school's calendar file. Your change is kept, even if the file is imported again.",
+    "confirmDelete": "Remove this event from the calendar?",
+    "confirmDeleteHoliday": "Remove this holiday? These days will count as school days again."
   },
   "exams": {
     "title": "Exam timetable",

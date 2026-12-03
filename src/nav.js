@@ -26,6 +26,7 @@ const ITEMS = {
   settings: { href: '/admin/settings', key: 'admin.settings', icon: 'settings', match: ['/admin/settings'] },
   outbox: { href: '/admin/outbox', key: 'outbox.title', icon: 'send', match: ['/admin/outbox'] },
   audit: { href: '/admin/audit', key: 'nav.audit', icon: 'history', match: ['/admin/audit'] },
+  updates: { href: '/admin/updates', key: 'updates.title', icon: 'download', match: ['/admin/updates'] },
 };
 
 // Sidebar groups per role (group title key, or null for the ungrouped top entries).
@@ -34,7 +35,7 @@ const MENUS = {
     [null, ['home']],
     ['nav.groupTeaching', ['teaching', 'scanner', 'attendance', 'progress', 'plans', 'adminTimetable', 'calendar', 'reports']],
     ['nav.groupPeople', ['students', 'accounts', 'announcements', 'requests']],
-    ['nav.groupSchool', ['structure', 'settings', 'outbox', 'audit']],
+    ['nav.groupSchool', ['structure', 'settings', 'updates', 'outbox', 'audit']],
   ],
   teacher: [[null, ['home', 'teaching', 'myScans', 'attendance', 'progress', 'plans', 'timetable', 'calendar', 'reports', 'announcements']]],
   parent: [[null, ['home', 'timetable', 'calendar', 'announcements', 'notifications']]],
@@ -73,10 +74,13 @@ function isActive(item, path) {
   return item.match.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
-function build(role, path, counts = {}) {
+// Entries only a technical manager sees (see migration 11).
+const TECHNICAL = ['updates'];
+
+function build(role, path, counts = {}, { technical = false } = {}) {
   const groups = (MENUS[role] || []).map(([title, keys]) => ({
     title,
-    items: keys.map((k) => {
+    items: keys.filter((k) => technical || !TECHNICAL.includes(k)).map((k) => {
       const it = ITEMS[k];
       return { id: k, href: it.href, key: it.key, icon: it.icon, active: isActive(it, path), count: it.count ? counts[it.count] || 0 : 0 };
     }),

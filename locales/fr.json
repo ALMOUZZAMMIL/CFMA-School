@@ -866,7 +866,10 @@
     "emailHelp": "Facultatif. La personne peut l'utiliser pour se connecter à la place de l'identifiant.",
     "emailTaken": "cette adresse e-mail est déjà utilisée par un autre compte.",
     "pickClass": "Choisissez une classe pour voir et modifier ses cours et ses créneaux.",
-    "courseCount": "Cours : {n}"
+    "courseCount": "Cours : {n}",
+    "technical": "Responsable technique",
+    "technicalHelp": "Peut installer les mises à jour et changer le logo et les couleurs, et aucun administrateur de l'établissement ne peut modifier, réinitialiser ou désactiver ce compte. À réserver à la personne qui entretient l'application.",
+    "technicalLocked": "C'est le compte du responsable technique (la personne qui entretient l'application). Seul un responsable technique peut le modifier ou réinitialiser son mot de passe."
   },
   "settings": {
     "school": "Établissement",
@@ -1302,7 +1305,24 @@
       "admin": "Personnel",
       "holiday": "Congé",
       "other": "Autre"
-    }
+    },
+    "addEvent": "Ajouter un événement",
+    "addHoliday": "Ajouter un congé",
+    "editEvent": "Modifier un événement",
+    "editHoliday": "Modifier un congé",
+    "editNamed": "Modifier : {name}",
+    "type": "Type",
+    "titleFr": "Titre (français)",
+    "titleEn": "Titre (anglais)",
+    "audienceFr": "Pour qui (français)",
+    "audienceEn": "Pour qui (anglais)",
+    "venue": "Lieu",
+    "oneDayHelp": "Laissez vide pour un seul jour.",
+    "pauseHelp": "Sert seulement pour une évaluation : les cours s'arrêtent-ils pendant ce temps ?",
+    "holidayHelp": "Un jour ou une période sans cours. Les cours, l'appel et le suivi du programme ne comptent pas ces jours.",
+    "importedHelp": "Cet événement vient du fichier du calendrier de l'établissement. Votre modification est conservée, même si le fichier est importé de nouveau.",
+    "confirmDelete": "Retirer cet événement du calendrier ?",
+    "confirmDeleteHoliday": "Retirer ce congé ? Ces jours redeviendront des jours de classe."
   },
   "exams": {
     "title": "Calendrier des examens",

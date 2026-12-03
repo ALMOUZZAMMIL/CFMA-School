@@ -100,6 +100,7 @@ d.transaction(() => {
 
   const user = (username, name, role, lang, phone) => Number(d.prepare('INSERT INTO users (username, password_hash, full_name, role, language, phone, must_change_password) VALUES (?, ?, ?, ?, ?, ?, 0)').run(username, pw, name, role, lang, phone || null).lastInsertRowid);
   const admin = user('demo.admin', 'Admin DÉMO', 'admin', 'fr');
+  d.prepare('UPDATE users SET is_technical = 1 WHERE id = ?').run(admin); // maintains the app (updates, logo)
   const tMath = user('demo.prof.maths', 'M. Prof-Maths DÉMO', 'teacher', 'fr');
   const tLang = user('demo.prof.lettres', 'Mme Prof-Lettres DÉMO', 'teacher', 'fr');
   const tTech = user('demo.prof.tech', 'M. Prof-Tech DÉMO', 'teacher', 'fr');
