@@ -9,7 +9,7 @@ const { seededDb, startApp, Client } = require('./helpers');
 
 let ctx; let dbInfo;
 before(async () => { dbInfo = seededDb(); ctx = await startApp(dbInfo.file); });
-after(() => { ctx.server.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
+after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
 
 const q = (sql, ...a) => ctx.db.get().prepare(sql).get(...a);
 const run = (sql, ...a) => ctx.db.get().prepare(sql).run(...a);

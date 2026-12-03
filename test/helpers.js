@@ -72,4 +72,11 @@ function listRoutes(app) {
   return out;
 }
 
-module.exports = { ROOT, seededDb, startApp, Client, listRoutes };
+// Asks a server started with spawn(..., { stdio: [..., 'ipc'] }) to stop cleanly: SIGTERM where
+// the system has it, the 'shutdown' message on Windows (which can only kill a process outright).
+function stopServer(p) {
+  if (process.platform === 'win32') p.send('shutdown');
+  else p.kill('SIGTERM');
+}
+
+module.exports = { ROOT, seededDb, startApp, Client, listRoutes, stopServer };

@@ -114,6 +114,9 @@ function shutdown(signal) {
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+// Windows has no SIGTERM (Ctrl+C in the window still works): a program that started the server
+// with a message channel (a service manager, the tests) asks for the same clean stop this way.
+process.on('message', (msg) => { if (msg === 'shutdown') shutdown('message'); });
 process.on('unhandledRejection', (err) => log.error('unhandled promise rejection', { err }));
 process.on('uncaughtException', (err) => {
   log.error('uncaught exception; stopping', { err });

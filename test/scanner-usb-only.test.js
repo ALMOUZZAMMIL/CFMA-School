@@ -11,7 +11,7 @@ const NO_DEVICE = esc(require('../locales/fr.json').scanner.noActiveDevice);
 
 let ctx; let dbInfo; let scanner;
 before(async () => { dbInfo = seededDb(); ctx = await startApp(dbInfo.file); scanner = require('../src/scanner'); });
-after(() => { ctx.server.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
+after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
 
 test('USB files only: the first upload starts scanner attendance, with no device approved', async () => {
   const d = ctx.db.get();

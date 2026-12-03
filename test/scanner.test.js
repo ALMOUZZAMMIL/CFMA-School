@@ -8,7 +8,7 @@ const { seededDb, startApp, Client } = require('./helpers');
 
 let ctx; let dbInfo; let scanner;
 before(async () => { dbInfo = seededDb(); ctx = await startApp(dbInfo.file); scanner = require('../src/scanner'); });
-after(() => { ctx.server.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
+after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
 
 const q = (sql, ...a) => ctx.db.get().prepare(sql).get(...a);
 const RULES = { grace: 15, lateLimit: 30, early: 10, exitWait: 30, double: 2, backToBack: 10 };

@@ -24,7 +24,7 @@ before(async () => {
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(() => { server.close(); db.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 class Client {
   constructor() { this.cookies = {}; }
