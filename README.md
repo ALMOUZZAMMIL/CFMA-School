@@ -19,9 +19,9 @@ Marks and report cards, finance, real SMS or WhatsApp sending, and offline entry
 
 | Choice | Why |
 |---|---|
-| **Node.js 20+ and Express** | Common, free, and easy to host on a cheap VPS, a school PC or a free hosting tier. |
+| **Node.js 22.15+ and Express** | Common, free, and easy to host on a cheap VPS, a school PC or a free hosting tier. |
 | **Server-rendered pages (EJS)** with a tiny script (`public/app.js`) | Pages are small and work on basic smartphones and slow connections. Everything still works if JavaScript is off. |
-| **SQLite** (`better-sqlite3`) | The whole database is one file. There is no database server to run, and a backup is just a copy of that file. |
+| **SQLite** (built into Node.js, `node:sqlite`) | The whole database is one file. There is no database server to run, and a backup is just a copy of that file. |
 | **JSON translation files** (`locales/en.json`, `locales/fr.json`) | Every piece of interface text lives in one place. `npm run check-i18n` checks that both languages are complete. |
 | **Only 3 runtime dependencies** | Fewer things to update or break. |
 
@@ -52,8 +52,8 @@ To start the demo again from scratch, run `npm run seed -- --reset`. This only w
 
 ## Real installation
 
-1. Install Node.js 20 or newer.
-2. `npm install --omit=dev` (on Windows: `npm install --omit=dev --ignore-scripts`, which uses the ready-made database engine instead of compiling it and so needs no Microsoft build tools)
+1. Install Node.js 22.15 or newer (the current LTS from nodejs.org). On Windows, leave "Automatically install the necessary tools" unticked: they are not needed.
+2. `npm install --omit=dev` (the same on Windows, macOS and Linux: nothing is compiled, so no build tools are needed)
 3. `cp .env.example .env`, then adjust it (see the comments in the file).
 4. Create the first administrator: `npm run create-admin -- admin.username "Full Name"`. A temporary password is printed once, and it must be changed at first sign-in.
 5. `npm start`, then sign in and follow the setup checklist on the home page.

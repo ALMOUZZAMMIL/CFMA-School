@@ -11,7 +11,7 @@ Commands that start with `sudo` need an administrator account on the server.
 ## 1. Install
 
 ```bash
-sudo apt update && sudo apt install -y nodejs npm sqlite3   # Node.js 20 or newer is required
+sudo apt update && sudo apt install -y nodejs npm sqlite3   # Node.js 22.15 or newer is required
 node --version
 sudo useradd --system --create-home --home-dir /opt/school school
 sudo -u school git clone https://github.com/ALMOUZZAMMIL/CFMA-School.git /opt/school/app
