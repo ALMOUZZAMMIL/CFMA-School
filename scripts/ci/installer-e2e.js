@@ -88,7 +88,13 @@ async function main() {
 
   step('Service account');
   if (isWin) ps(`$t = Get-ScheduledTask -TaskName '${PRODUCT}'; $t.Principal.UserId; if ($t.Principal.UserId -notmatch 'LOCAL ?SERVICE') { throw 'not LocalService' }`);
-  else if (!isMac) run('sh', ['-c', 'ps -eo user:32=,comm= | grep -E "^csma-school +node$"']);
+  else if (!isMac) {
+    // The main process of the service, and the account it runs under.
+    const pid = execFileSync('systemctl', ['show', 'csma-school', '-p', 'MainPID', '--value'], { encoding: 'utf8' }).trim();
+    const user = execFileSync('ps', ['-o', 'user:32=', '-p', pid], { encoding: 'utf8' }).trim();
+    console.log(`service process ${pid} runs as ${user}`);
+    if (user !== 'csma-school') throw new Error(`the service runs as ${user}, not csma-school`);
+  }
 
   step(`Automatic update to ${nextVersion}`);
   const buf = fs.readFileSync(next);
