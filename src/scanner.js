@@ -172,8 +172,15 @@ function nowMinFor(date, settings) {
 // Is the scanner in use for this teacher on this date? Only then can a lesson with no scan
 // be recorded as missed.
 function scannerInUse(user, date, settings) {
-  return !!(user && user.scanner_pin && settings.scanner_start_date && date >= settings.scanner_start_date
-    && db.get().prepare("SELECT 1 FROM scan_devices WHERE status = 'active' LIMIT 1").get());
+  return !!(user && user.scanner_pin && settings.scanner_start_date && date >= settings.scanner_start_date && scansArriving());
+}
+
+// True once scans come in for real: an approved device, or attendance files uploaded from a USB
+// stick (a scanner without the "Cloud Server" menu is used that way only).
+function scansArriving() {
+  const d = db.get();
+  return !!(d.prepare("SELECT 1 FROM scan_devices WHERE status = 'active' LIMIT 1").get()
+    || d.prepare("SELECT 1 FROM scans WHERE source = 'file' LIMIT 1").get());
 }
 
 /* ---------- Recording lessons ---------- */
@@ -387,4 +394,4 @@ function decide({ slotId, date, decision, reason, adminId, source = 'scanner' })
   })();
 }
 
-module.exports = { rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse };
+module.exports = { rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };

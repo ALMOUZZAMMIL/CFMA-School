@@ -119,6 +119,12 @@ r.post('/admin/scanner/upload', (req, res) => {
     return res.status(400).render('admin/scanner', { title: req.t('scanner.setupTitle'), ...setupData(), errors: [{ key: 'scanner.uploadEmpty' }], log: text.slice(0, 20000), uploadResult: null });
   }
   const result = scanner.addScans(scans, { source: 'file', receivedBy: req.user.id });
+  // A school with no network link uses USB files only: the first upload starts scanner
+  // attendance, as approving a device does (lessons with no scan count as missed from today).
+  if (!db.getSettings().scanner_start_date) {
+    db.setSetting('scanner_start_date', res.locals.today);
+    scanner.recomputeDate(res.locals.today);
+  }
   db.audit({ entity: 'scans', action: 'upload', userId: req.user.id, after: { lines: scans.length, added: result.added, duplicates: result.duplicates, skipped } });
   res.render('admin/scanner', { title: req.t('scanner.setupTitle'), ...setupData(), errors: [], log: '', uploadResult: { ...result, skipped } });
 });
@@ -154,7 +160,7 @@ r.get('/admin/scanner/board', (req, res) => {
   const counts = {};
   for (const row of rows) counts[row.state] = (counts[row.state] || 0) + 1;
   res.render('admin/scan-board', {
-    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), devices,
+    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), devices, scansArriving: scanner.scansArriving(),
     rules: scanner.rules(),
   });
 });
