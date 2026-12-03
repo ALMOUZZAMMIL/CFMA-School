@@ -50,7 +50,17 @@ Every demo account uses the password `demo-password`:
 
 To start the demo again from scratch, run `npm run seed -- --reset`. This only works on a demo database: it refuses when `NODE_ENV=production` and refuses a database that has real (non-demo) accounts, and it writes a verified backup before deleting anything.
 
-## Real installation
+## Installing at a school (installer, automatic updates)
+
+For a school computer, use the installer of the newest release (Windows `.exe`, macOS `.pkg`,
+Linux `.deb`): it needs nothing installed beforehand, runs the app in the background from
+power-on, adds a **CSMA School** icon that opens the app in its own window, and **updates itself**
+from GitHub when connected to the internet (with a backup first and an automatic undo if the new
+version fails). New versions are published from the developer's computer with
+`npm run release -- patch` (or `minor`). Step by step: [docs/installing-and-updating.md](docs/installing-and-updating.md)
+(French for schools: [docs/installation-et-mises-a-jour.md](docs/installation-et-mises-a-jour.md)).
+
+## Installing by hand (server, developers)
 
 1. Install Node.js 22.15 or newer (the current LTS from nodejs.org). On Windows, leave "Automatically install the necessary tools" unticked: they are not needed.
 2. `npm install --omit=dev` (the same on Windows, macOS and Linux: nothing is compiled, so no build tools are needed)
