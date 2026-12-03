@@ -88,7 +88,7 @@ async function main() {
 
   step('Service account');
   if (isWin) ps(`$t = Get-ScheduledTask -TaskName '${PRODUCT}'; $t.Principal.UserId; if ($t.Principal.UserId -notmatch 'LOCAL ?SERVICE') { throw 'not LocalService' }`);
-  else if (!isMac) run('sh', ['-c', 'ps -o user= -C node | grep -q csma-school']);
+  else if (!isMac) run('sh', ['-c', 'ps -eo user:32=,comm= | grep -E "^csma-school +node$"']);
 
   step(`Automatic update to ${nextVersion}`);
   const buf = fs.readFileSync(next);
