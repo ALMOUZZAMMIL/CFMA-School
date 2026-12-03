@@ -145,7 +145,7 @@ function install(opt) {
   const runtimeNode = path.join(home, 'runtime', nodeName);
   const sourceNode = path.resolve(opt.runtime || process.execPath);
   if (sourceNode !== runtimeNode) {
-    stopService(home); // the old runtime may be in use
+    if (!opt['no-service']) stopService(home); // the old runtime may be in use
     fs.copyFileSync(sourceNode, `${runtimeNode}.new`);
     fs.renameSync(`${runtimeNode}.new`, runtimeNode);
     if (!isWin) fs.chmodSync(runtimeNode, 0o755);
@@ -321,7 +321,8 @@ function stopService(home) {
   if (isWin) {
     powershell(`
       Stop-ScheduledTask -TaskName ${psq(PRODUCT)} -ErrorAction SilentlyContinue
-      Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(${psq(home)}) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+      # Anything left of the app (never this setup program itself).
+      Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.CommandLine -and $_.CommandLine.Contains(${psq(home)}) -and $_.CommandLine -notmatch 'setup\.js' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     `, { allowFail: true });
   } else if (isMac) {
     run('launchctl', ['bootout', `system/${MAC_LABEL}`], { allowFail: true });

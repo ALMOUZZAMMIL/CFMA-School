@@ -15,7 +15,7 @@ const { startApp, Client } = require('./helpers');
 
 let ctx;
 test.before(async () => { ctx = await startApp(path.join(tmp, 'school.db')); });
-test.after(() => { ctx.server.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+test.after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('with no account yet, this computer is led to create the administrator', async () => {
   const c = new Client(ctx.base);
