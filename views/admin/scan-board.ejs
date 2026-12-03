@@ -6,7 +6,7 @@
   <button class="btn"><%= t('common.show') %></button>
 </form>
 <p class="muted"><%= fmt.longDate(date) %></p>
-<% if (!devices.some(function (d) { return d.status === 'active'; })) { %>
+<% if (!scansArriving) { %>
 <div class="alert alert-pending" role="note"><span class="alert-icon" aria-hidden="true">!</span> <a href="/admin/scanner#devices"><%= devices.length ? t('scanner.devicePending') : t('scanner.noActiveDevice') %></a></div>
 <% } %>
 

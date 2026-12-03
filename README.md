@@ -19,9 +19,9 @@ Marks and report cards, finance, real SMS or WhatsApp sending, and offline entry
 
 | Choice | Why |
 |---|---|
-| **Node.js 20+ and Express** | Common, free, and easy to host on a cheap VPS, a school PC or a free hosting tier. |
+| **Node.js 22.15+ and Express** | Common, free, and easy to host on a cheap VPS, a school PC or a free hosting tier. |
 | **Server-rendered pages (EJS)** with a tiny script (`public/app.js`) | Pages are small and work on basic smartphones and slow connections. Everything still works if JavaScript is off. |
-| **SQLite** (`better-sqlite3`) | The whole database is one file. There is no database server to run, and a backup is just a copy of that file. |
+| **SQLite** (built into Node.js, `node:sqlite`) | The whole database is one file. There is no database server to run, and a backup is just a copy of that file. |
 | **JSON translation files** (`locales/en.json`, `locales/fr.json`) | Every piece of interface text lives in one place. `npm run check-i18n` checks that both languages are complete. |
 | **Only 3 runtime dependencies** | Fewer things to update or break. |
 
@@ -50,10 +50,20 @@ Every demo account uses the password `demo-password`:
 
 To start the demo again from scratch, run `npm run seed -- --reset`. This only works on a demo database: it refuses when `NODE_ENV=production` and refuses a database that has real (non-demo) accounts, and it writes a verified backup before deleting anything.
 
-## Real installation
+## Installing at a school (installer, automatic updates)
 
-1. Install Node.js 20 or newer.
-2. `npm install --omit=dev`
+For a school computer, use the installer of the newest release (Windows `.exe`, macOS `.pkg`,
+Linux `.deb`): it needs nothing installed beforehand, runs the app in the background from
+power-on, adds a **CSMA School** icon that opens the app in its own window, and **updates itself**
+from GitHub when connected to the internet (with a backup first and an automatic undo if the new
+version fails). New versions are published from the developer's computer with
+`npm run release -- patch` (or `minor`). Step by step: [docs/installing-and-updating.md](docs/installing-and-updating.md)
+(French for schools: [docs/installation-et-mises-a-jour.md](docs/installation-et-mises-a-jour.md)).
+
+## Installing by hand (server, developers)
+
+1. Install Node.js 22.15 or newer (the current LTS from nodejs.org). On Windows, leave "Automatically install the necessary tools" unticked: they are not needed.
+2. `npm install --omit=dev` (the same on Windows, macOS and Linux: nothing is compiled, so no build tools are needed)
 3. `cp .env.example .env`, then adjust it (see the comments in the file).
 4. Create the first administrator: `npm run create-admin -- admin.username "Full Name"`. A temporary password is printed once, and it must be changed at first sign-in.
 5. `npm start`, then sign in and follow the setup checklist on the home page.
@@ -165,7 +175,7 @@ Application web légère de gestion scolaire pour un lycée au Cameroun, entièr
 
 See [docs/customising-the-look.md](docs/customising-the-look.md) to change colours, sizes and corners without programming. Layout inspired by the free Kiaalap template by Colorlib (MIT); no Kiaalap code is used.
 
-**Fingerprint scanner for teacher attendance:** see [docs/fingerprint-scanner.md](docs/fingerprint-scanner.md) (device to buy, set-up, matching rules, privacy).
+**Fingerprint scanner for teacher attendance:** see [docs/fingerprint-scanner.md](docs/fingerprint-scanner.md) (device to buy, set-up, matching rules, privacy). Beginner set-up of the ZKTeco K40 Pro, step by step: [English](docs/k40-step-by-step.md) · [français](docs/k40-pas-a-pas.md).
 
 ## Static demo preview
 

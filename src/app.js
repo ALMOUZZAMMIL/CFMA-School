@@ -12,6 +12,7 @@ const brand = require('./brand');
 const nav = require('./nav');
 const { translator, formatters, LANGS } = require('./i18n');
 const { todayIn } = require('./util');
+const APP_VERSION = require('../package.json').version;
 
 function createApp() {
   const cfg = config.get();
@@ -57,7 +58,11 @@ function createApp() {
     try {
       const d = db.get();
       d.prepare('SELECT 1').get();
-      res.json({ status: 'ok', database: 'ok', schemaVersion: migrate.currentVersion(d), uptimeSeconds: Math.round(process.uptime()) });
+      const body = { status: 'ok', database: 'ok', schemaVersion: migrate.currentVersion(d), uptimeSeconds: Math.round(process.uptime()) };
+      // The version is told only to this computer itself (the updater checks it after an
+      // update); visitors are not told which version runs.
+      if (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) body.version = APP_VERSION;
+      res.json(body);
     } catch (err) {
       log.error('health check failed', { reqId: req.id, err });
       res.status(503).json({ status: 'error', database: 'unavailable' });
@@ -126,6 +131,7 @@ function createApp() {
 
   app.use(auth.csrfProtect);
 
+  app.use(require('./routes/first-run'));
   app.use(require('./routes/auth'));
   app.use(require('./routes/public'));
   app.use(auth.requireLogin);

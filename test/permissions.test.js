@@ -9,7 +9,7 @@ const { seededDb, startApp, Client, listRoutes } = require('./helpers');
 
 let ctx; let dbInfo; let routes;
 before(async () => { dbInfo = seededDb(); ctx = await startApp(dbInfo.file); routes = listRoutes(ctx.app); });
-after(() => { ctx.server.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
+after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
 
 const q = (sql, ...a) => ctx.db.get().prepare(sql).get(...a);
 const PUBLIC = new Set(['/brand.css', '/login', '/logout', '/lang', '/register', '/forgot-password', '/healthz', '/session/status',

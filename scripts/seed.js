@@ -25,7 +25,7 @@ if (reset && fs.existsSync(dbFile)) {
     console.error(`Refusing to reset: the server is running (process ${running}) and using this database. Stop it first.`);
     process.exit(2);
   }
-  const Database = require('better-sqlite3');
+  const Database = require('../src/sqlite');
   const backup = require('../src/backup');
   const probe = new Database(dbFile);
   let isDemo = false; let users = 0;

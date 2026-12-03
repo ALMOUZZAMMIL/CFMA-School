@@ -1,0 +1,41 @@
+# Checks that a plain `npm ci` works and every test passes on Windows, macOS and Linux,
+# with each supported Node.js version, so the app installs the same way on any school computer.
+name: Install and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['22', '24', '26']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check-i18n
+      - run: npm test
+      - name: Start the app and open the sign-in page
+        shell: bash
+        run: |
+          npm run seed
+          PORT=3123 node server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3123/login; then echo "App answered"; exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+
+  installers:
+    needs: test
+    uses: ./.github/workflows/installers.yml

@@ -51,9 +51,12 @@ if (cfg.trustProxy && !['127.0.0.1', '::1', 'localhost'].includes(cfg.host)) {
 }
 
 const { createApp } = require('./src/app');
+const APP_VERSION = require('./package.json').version;
 const server = createApp().listen(cfg.port, cfg.host, () => {
   const { port } = server.address();
-  log.info('server started', { url: `http://localhost:${port}`, port, env: cfg.nodeEnv, database: cfg.databaseFile });
+  log.info('server started', { url: `http://localhost:${port}`, port, env: cfg.nodeEnv, database: cfg.databaseFile, version: APP_VERSION });
+  // When the updater started this server, tell it the address so it can check the new version.
+  if (process.send) process.send({ type: 'listening', port, version: APP_VERSION });
 });
 
 const timers = [];
@@ -114,6 +117,12 @@ function shutdown(signal) {
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+// Windows has no SIGTERM (Ctrl+C in the window still works): a program that started the server
+// with a message channel (a service manager, the tests) asks for the same clean stop this way.
+process.on('message', (msg) => { if (msg === 'shutdown') shutdown('message'); });
+// Started by the updater and the updater has gone (stopped or crashed): stop too, so no server is
+// left running on its own, holding the port and the database.
+if (process.send) process.on('disconnect', () => shutdown('disconnect'));
 process.on('unhandledRejection', (err) => log.error('unhandled promise rejection', { err }));
 process.on('uncaughtException', (err) => {
   log.error('uncaught exception; stopping', { err });

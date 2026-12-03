@@ -3,7 +3,7 @@
 // while the application keeps running, and each copy is checked with PRAGMA integrity_check.
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
+const Database = require('./sqlite');
 
 function backupDir(dbFile) {
   return process.env.BACKUP_DIR || path.join(path.dirname(path.resolve(dbFile)), 'backups');

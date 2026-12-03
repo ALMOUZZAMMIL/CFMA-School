@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<h1><%= t('updates.title') %></h1>
+<p class="help"><%= t('updates.intro') %></p>
+<section class="card">
+  <dl class="dl">
+    <dt><%= t('updates.running') %></dt><dd><strong><%= version %></strong></dd>
+    <% if (installed) { %>
+    <dt><%= t('updates.state') %></dt><dd><%= t('updates.states.' + (status.state || 'idle')) %></dd>
+    <% if (status.latestVersion) { %><dt><%= t('updates.latest') %></dt><dd><%= status.latestVersion %></dd><% } %>
+    <dt><%= t('updates.lastCheck') %></dt><dd><%= status.lastCheckAt ? fmt.dateTime(status.lastCheckAt) : t('updates.never') %></dd>
+    <% } %>
+  </dl>
+  <% if (!installed) { %>
+    <div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('updates.notInstalled') %></div>
+  <% } else { %>
+    <% if (status.message) { %><div class="alert <%= ['failed', 'needs-node', 'check-failed'].includes(status.state) ? 'alert-error' : 'alert-info' %>" role="status"><span class="alert-icon" aria-hidden="true">!</span> <%= status.message %></div><% } %>
+    <% if (requested) { %><div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('updates.waiting') %></div><% } %>
+    <% if (status.state === 'ready' && status.readyVersion) { %><p><%= t('updates.readyHelp', { version: status.readyVersion }) %></p><% } %>
+    <form method="post" action="/admin/updates" class="actions">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn" name="action" value="check"><%= t('updates.checkNow') %></button>
+      <button class="btn btn-primary" name="action" value="install" data-confirm="<%= t('updates.installConfirm') %>"><%= t('updates.installNow') %></button>
+    </form>
+    <p class="help"><%= t('updates.installHelp') %></p>
+    <% if (status.latestNotes && status.latestVersion) { %>
+      <h2><%= t('updates.whatsNew', { version: status.latestVersion }) %></h2>
+      <div class="pre"><%= status.latestNotes %></div>
+    <% } %>
+    <% if ((status.history || []).length) { %>
+      <h2><%= t('updates.history') %></h2>
+      <table class="table">
+        <thead><tr><th><%= t('common.when') %></th><th><%= t('updates.change') %></th><th><%= t('updates.result') %></th></tr></thead>
+        <tbody><% status.history.forEach(function (h) { %><tr>
+          <td class="small"><%= fmt.dateTime(h.at) %></td>
+          <td><%= h.from %> → <%= h.to %></td>
+          <td><%= h.ok ? t('updates.ok') : t('updates.undone') %><% if (h.message) { %><br><span class="small muted"><%= h.message %></span><% } %></td>
+        </tr><% }) %></tbody>
+      </table>
+    <% } %>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

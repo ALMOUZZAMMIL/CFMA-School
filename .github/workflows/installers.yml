@@ -1,0 +1,72 @@
+# Builds the update file and the installers (Windows .exe, macOS .pkg, Linux .deb and .tar.gz),
+# then installs each one on a real computer of that system and checks it: the app starts in the
+# background, the icon is there, it updates itself to a newer release, and removing it keeps the
+# school's data. Used by "Install and test" (every change) and by "Release" (publishing).
+name: Installers
+
+on:
+  workflow_call:
+
+jobs:
+  app:
+    name: Update file
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build the update file of this version, and a newer one for the update check
+        run: |
+          node scripts/build-release.js --out dist
+          node scripts/build-release.js --out next --version 99.99.99
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: dist/ }
+      - uses: actions/upload-artifact@v4
+        with: { name: next, path: next/ }
+
+  installer:
+    name: ${{ matrix.label }}
+    needs: app
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: 'Windows installer', os: windows-latest, target: windows, test: 'CSMA-School-Setup-*-windows-x64.exe' }
+          - { label: 'macOS installer (Apple silicon)', os: macos-latest, target: macos, test: 'CSMA-School-Setup-*-macos-arm64.pkg' }
+          - { label: 'macOS installer (Intel)', os: macos-15-intel, target: macos, test: 'CSMA-School-Setup-*-macos-x64.pkg' }
+          - { label: 'Linux installer (.deb)', os: ubuntu-latest, target: linux, test: 'CSMA-School-Setup-*-linux-x64.deb' }
+          - { label: 'Linux installer (.tar.gz)', os: ubuntu-latest, target: linux, test: 'CSMA-School-Setup-*-linux-x64.tar.gz' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: next, path: next }
+      - name: Install NSIS (Windows installer builder) if missing
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and -not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress }
+      - name: Build the installers
+        shell: bash
+        run: node scripts/build-installers.js --os ${{ matrix.target }} --app dist/csma-school-*.tar.gz --out installers
+      - name: Install, update and remove (as a school would)
+        shell: bash
+        run: |
+          file=$(ls installers/${{ matrix.test }})
+          next=$(ls next/csma-school-*.tar.gz)
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            node scripts/ci/installer-e2e.js --installer "$file" --next "$next"
+          else
+            sudo "$(command -v node)" scripts/ci/installer-e2e.js --installer "$file" --next "$next"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: matrix.test != 'CSMA-School-Setup-*-linux-x64.tar.gz' && matrix.os != 'macos-15-intel'
+        with:
+          name: installers-${{ matrix.target }}
+          path: installers/

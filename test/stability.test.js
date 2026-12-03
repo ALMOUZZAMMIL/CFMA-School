@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
-const Database = require('better-sqlite3');
-const { seededDb, startApp, Client, ROOT } = require('./helpers');
+const Database = require('../src/sqlite');
+const { seededDb, startApp, Client, ROOT, stopServer } = require('./helpers');
 
 const { file } = seededDb();
 let ctx;
@@ -18,8 +18,10 @@ test('health check answers without signing in and reveals nothing private', asyn
   const body = await res.json();
   assert.strictEqual(body.status, 'ok');
   assert.strictEqual(body.database, 'ok');
-  assert.strictEqual(body.schemaVersion, 8);
-  assert.deepStrictEqual(Object.keys(body).sort(), ['database', 'schemaVersion', 'status', 'uptimeSeconds']);
+  assert.strictEqual(body.schemaVersion, 9);
+  // The version is given only to this computer itself (the test connects from it), for the updater.
+  assert.deepStrictEqual(Object.keys(body).sort(), ['database', 'schemaVersion', 'status', 'uptimeSeconds', 'version']);
+  assert.strictEqual(body.version, require('../package.json').version);
   assert.ok(!res.headers.get('set-cookie'), 'no session or CSRF cookie');
   assert.ok(res.headers.get('x-request-id'));
 });
@@ -127,9 +129,10 @@ test('the server will not serve a demo database in production unless explicitly 
   assert.match(r.stderr, /DEMO data/);
 });
 
-test('production: HSTS is sent, and SIGTERM shuts down cleanly', async () => {
+test('production: HSTS is sent, and a stop request shuts down cleanly', async () => {
   const p = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     env: { ...process.env, NODE_ENV: 'production', ALLOW_DEMO_IN_PRODUCTION: '1', DATABASE_FILE: file, PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'info', BACKUP_INTERVAL_HOURS: '0' },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let out = '';
   p.stdout.on('data', (b) => { out += b; });
@@ -143,7 +146,7 @@ test('production: HSTS is sent, and SIGTERM shuts down cleanly', async () => {
   const login = await fetch(`http://127.0.0.1:${port}/login`);
   assert.match(login.headers.get('set-cookie') || '', /Secure/);
   const exit = new Promise((resolve) => p.on('exit', (code) => resolve(code)));
-  p.kill('SIGTERM');
+  stopServer(p);
   assert.strictEqual(await exit, 0);
   assert.match(out, /"shutting down"/);
   assert.match(out, /"stopped"/);

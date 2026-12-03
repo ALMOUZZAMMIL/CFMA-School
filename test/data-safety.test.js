@@ -5,8 +5,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const Database = require('better-sqlite3');
-const { seededDb, ROOT } = require('./helpers');
+const Database = require('../src/sqlite');
+const { seededDb, ROOT, stopServer } = require('./helpers');
 
 const run = (script, args, env) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...args],
   { env: { ...process.env, NODE_ENV: 'test', ...env }, encoding: 'utf8' });
@@ -186,7 +186,7 @@ test('a real running server blocks restore, and releases the database when it st
   const { tmp, file } = seededDb();
   const { bk, backupFile } = backupOf(tmp, file);
   const { spawn } = require('child_process');
-  const p = spawn(process.execPath, [path.join(ROOT, 'server.js')], { env: { ...process.env, NODE_ENV: 'test', DATABASE_FILE: file, PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'info', BACKUP_INTERVAL_HOURS: '0' } });
+  const p = spawn(process.execPath, [path.join(ROOT, 'server.js')], { env: { ...process.env, NODE_ENV: 'test', DATABASE_FILE: file, PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'info', BACKUP_INTERVAL_HOURS: '0' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   let out = '';
   p.stdout.on('data', (b) => { out += b; });
   await new Promise((resolve, reject) => {
@@ -199,7 +199,7 @@ test('a real running server blocks restore, and releases the database when it st
   const second = run('../server.js', [], { DATABASE_FILE: file, PORT: '0' });
   assert.strictEqual(second.status, 1, 'a second server on the same database is refused');
   const exit = new Promise((resolve) => p.on('exit', resolve));
-  p.kill('SIGTERM');
+  stopServer(p);
   assert.strictEqual(await exit, 0);
   assert.ok(!fs.existsSync(require('../src/server-lock').lockFile(file)), 'marker removed on stop');
   assert.strictEqual(run('restore.js', [backupFile, '--yes'], { DATABASE_FILE: file, BACKUP_DIR: bk }).status, 0);

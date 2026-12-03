@@ -929,7 +929,10 @@
       "unlink": "Parent dissocié",
       "approve": "Demande acceptée",
       "reject": "Demande refusée",
-      "done": "Demande traitée"
+      "done": "Demande traitée",
+      "update_check_requested": "Vérification de mise à jour demandée",
+      "update_install_requested": "Installation de mise à jour demandée",
+      "fingerprint_enrol_requested": "Enregistrement d’empreinte demandé"
     },
     "entities": {
       "class_session": "Cours",
@@ -951,7 +954,8 @@
       "teaching_assignment": "Attribution de cours",
       "timetable_slot": "Créneau",
       "settings": "Paramètres",
-      "access_request": "Demande d'accès"
+      "access_request": "Demande d'accès",
+      "app": "Application"
     }
   },
   "site": {
@@ -1251,7 +1255,30 @@
     "boardTab": "Cours et vérifications",
     "noLogin": "pas de compte portail",
     "nowLesson": "Votre cours maintenant",
-    "nextLesson": "Votre prochain cours"
+    "nextLesson": "Votre prochain cours",
+    "onScanner": "Sur le lecteur",
+    "fingerprint": "Empreinte",
+    "enrolButton": "Enregistrer l’empreinte",
+    "autoPins": "Donner les numéros automatiquement",
+    "sendAll": "Envoyer tous les enseignants au lecteur",
+    "syncHelp": "Inutile de saisir les enseignants sur le lecteur : chaque enseignant qui a un numéro est envoyé à chaque lecteur approuvé (numéro et nom) en quelques secondes. « Enregistrer l’empreinte » fait demander au lecteur le doigt de cet enseignant (3 appuis) ; l’enseignant doit être devant le lecteur. Si votre lecteur n’affiche pas la demande, enregistrez le doigt sur le lecteur (Nouvel utilisateur) avec le même numéro.",
+    "sentToScanner": "C’est fait. Les enseignants sont envoyés au lecteur (quelques secondes).",
+    "pinsGiven": "Numéros attribués. Ils seront envoyés au lecteur dès que vous l’aurez approuvé.",
+    "nothingToSend": "Rien à envoyer : donnez d’abord des numéros aux enseignants, et approuvez un lecteur.",
+    "enrolRequested": "Le lecteur va demander le doigt dans quelques secondes. L’enseignant appuie 3 fois avec le même doigt.",
+    "enrolImpossible": "Impossible : l’enseignant doit avoir un numéro, et un lecteur doit être approuvé.",
+    "cmd": {
+      "queued": "En attente du lecteur",
+      "sent": "Envoyé",
+      "done": "✓ Sur le lecteur",
+      "failed": "Refusé par le lecteur"
+    },
+    "enrol": {
+      "queued": "En attente du lecteur",
+      "sent": "Le lecteur demande le doigt",
+      "done": "✓ Empreinte enregistrée",
+      "failed": "Non enregistrée (réessayez, ou enregistrez sur le lecteur)"
+    }
   },
   "calendar": {
     "title": "Calendrier scolaire",
@@ -1292,5 +1319,50 @@
     "nameFr": "Nom (français)",
     "nameEn": "Nom (anglais)",
     "importedNoDelete": "Cette période d'examen vient du fichier du calendrier scolaire. Vous pouvez choisir si les cours s'arrêtent, mais pas la supprimer ici."
+  },
+  "updates": {
+    "title": "Mises à jour",
+    "hubHelp": "Version {version}. Les nouvelles versions s’installent automatiquement.",
+    "intro": "Quand cet ordinateur est connecté à internet, l’application cherche une nouvelle version toutes les quelques heures. Elle l’installe toute seule le soir, la nuit ou juste après le démarrage de l’ordinateur, après avoir sauvegardé les données de l’école. Si la nouvelle version ne fonctionne pas correctement, l’ancienne revient automatiquement avec les données telles qu’elles étaient.",
+    "running": "Version utilisée",
+    "state": "État",
+    "latest": "Dernière version publiée",
+    "lastCheck": "Dernière vérification",
+    "never": "Pas encore",
+    "notInstalled": "Cette copie de l’application n’a pas été installée avec l’installateur : elle ne se met donc pas à jour toute seule. Mettez-la à jour comme elle a été installée (par exemple avec git pull).",
+    "waiting": "Votre demande a été transmise. Rechargez cette page dans une minute pour voir le résultat.",
+    "readyHelp": "La version {version} est téléchargée et vérifiée. Elle sera installée ce soir, ou tout de suite si vous cliquez sur Installer maintenant.",
+    "checkNow": "Vérifier maintenant",
+    "installNow": "Installer maintenant",
+    "installConfirm": "Installer la dernière version maintenant ? L’application s’arrête environ une minute ; les personnes connectées devront recharger la page.",
+    "installHelp": "Installer maintenant cherche une nouvelle version et l’installe aussitôt. Pendant la mise à jour (environ une minute), l’application n’est pas utilisable.",
+    "whatsNew": "Nouveautés de la version {version}",
+    "history": "Mises à jour précédentes",
+    "change": "Changement",
+    "result": "Résultat",
+    "ok": "Installée",
+    "undone": "Échec, annulée automatiquement",
+    "checkRequested": "Recherche d’une nouvelle version en cours.",
+    "installRequested": "La dernière version va être installée dans un instant.",
+    "states": {
+      "idle": "En attente de la première vérification",
+      "checking": "Recherche d’une nouvelle version…",
+      "up-to-date": "À jour",
+      "downloading": "Téléchargement d’une nouvelle version…",
+      "ready": "Nouvelle version prête à installer",
+      "installing": "Installation…",
+      "updated": "Mise à jour effectuée",
+      "failed": "La dernière mise à jour a échoué et a été annulée",
+      "skipped": "À jour (une version défectueuse a été ignorée)",
+      "check-failed": "Vérification impossible (pas d’internet ?) — nouvel essai plus tard",
+      "needs-node": "Une nouvelle version demande un installateur plus récent"
+    }
+  },
+  "firstRun": {
+    "title": "Bienvenue : créez le compte administrateur",
+    "intro": "Ceci est une nouvelle installation. Créez le compte de la personne qui gérera l’application. Vous pourrez ajouter les autres comptes ensuite.",
+    "nameNeeded": "Veuillez saisir le nom complet.",
+    "create": "Créer le compte et commencer",
+    "onlyHere": "Cette page n’apparaît que sur l’ordinateur où l’application est installée, et seulement tant qu’aucun compte n’existe."
   }
 }

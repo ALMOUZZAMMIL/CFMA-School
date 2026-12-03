@@ -3,7 +3,7 @@
 // which is easy to back up (copy the file) and needs no separate database server.
 const path = require('path');
 const fs = require('fs');
-const Database = require('better-sqlite3');
+const Database = require('./sqlite');
 const migrations = require('./migrate');
 
 // The schema lives in src/migrations/ (versioned, applied in order inside transactions).

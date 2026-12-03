@@ -1,12 +1,15 @@
 # Fingerprint scanner for teacher attendance
 
+**New to this? Start with the step-by-step guide for the ZKTeco K40 Pro:**
+[k40-step-by-step.md](k40-step-by-step.md) (English) · [k40-pas-a-pas.md](k40-pas-a-pas.md) (français).
+
 Teachers scan a finger at the office **before going to class** and **again when they come back**.
 The portal matches the two scans to the teacher's timetable and records the lesson as taught,
 so the hours report fills itself in. Teachers can see their scans but never change them.
 
 ## What to buy
 
-One **ZKTeco K40** (about 100,000 FCFA in Yaoundé, network port and built-in battery) is enough
+One **ZKTeco K40** or **K40 Pro** (about 100,000 FCFA in Yaoundé, network port and built-in battery) is enough
 for a small school. The F18 or UA400 also work. Before paying, ask the seller to open
 **Menu → Comm. → Cloud Server Setting** (sometimes called **ADMS**) on the device. If that menu
 is missing, the device can still be used with a USB stick (see below).
@@ -40,6 +43,8 @@ Check the scanner's date and time. If its clock runs ahead, the set-up page show
 On the scanner: Menu → USB Manager → Download → Attendance data. Plug the stick into the
 portal computer, open *Scanner set-up → Upload a USB file*, choose `1_attlog.dat`, and upload.
 Scans already received are ignored, so uploading the same file twice is safe.
+A school that uses USB files only never approves a device: the first upload switches scanner
+attendance on from that day (lessons with no scan count as missed from then on).
 
 ## The matching rules (defaults)
 
