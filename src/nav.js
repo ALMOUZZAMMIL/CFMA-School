@@ -26,6 +26,7 @@ const ITEMS = {
   settings: { href: '/admin/settings', key: 'admin.settings', icon: 'settings', match: ['/admin/settings'] },
   outbox: { href: '/admin/outbox', key: 'outbox.title', icon: 'send', match: ['/admin/outbox'] },
   audit: { href: '/admin/audit', key: 'nav.audit', icon: 'history', match: ['/admin/audit'] },
+  updates: { href: '/admin/updates', key: 'updates.title', icon: 'download', match: ['/admin/updates'] },
 };
 
 // Sidebar groups per role (group title key, or null for the ungrouped top entries).
@@ -34,7 +35,7 @@ const MENUS = {
     [null, ['home']],
     ['nav.groupTeaching', ['teaching', 'scanner', 'attendance', 'progress', 'plans', 'adminTimetable', 'calendar', 'reports']],
     ['nav.groupPeople', ['students', 'accounts', 'announcements', 'requests']],
-    ['nav.groupSchool', ['structure', 'settings', 'outbox', 'audit']],
+    ['nav.groupSchool', ['structure', 'settings', 'updates', 'outbox', 'audit']],
   ],
   teacher: [[null, ['home', 'teaching', 'myScans', 'attendance', 'progress', 'plans', 'timetable', 'calendar', 'reports', 'announcements']]],
   parent: [[null, ['home', 'timetable', 'calendar', 'announcements', 'notifications']]],

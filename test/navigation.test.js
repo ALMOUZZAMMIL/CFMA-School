@@ -70,3 +70,9 @@ test('active item follows the page, and the pending-requests count is shown', as
   assert.match(html, /class="sb-item on" href="\/admin\/students" aria-current="page"/);
   assert.match(block(html, '<nav id="menu"', '</nav>'), /href="\/admin\/requests">.*?<span class="count">\d+/s);
 });
+
+test('the administrator finds Updates and the scanner in the menu', async () => {
+  const c = await new Client(ctx.base).login(USERS.admin);
+  const menu = hrefs(block((await c.get('/')).text, '<nav id="menu"', '</nav>'));
+  for (const href of ['/admin/updates', '/admin/scanner/calendar', '/admin/structure', '/admin/settings']) assert.ok(menu.includes(href), `${href} is in the menu`);
+});
