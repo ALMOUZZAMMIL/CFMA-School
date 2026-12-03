@@ -53,7 +53,7 @@ To start the demo again from scratch, run `npm run seed -- --reset`. This only w
 ## Real installation
 
 1. Install Node.js 20 or newer.
-2. `npm install --omit=dev`
+2. `npm install --omit=dev` (on Windows: `npm install --omit=dev --ignore-scripts`, which uses the ready-made database engine instead of compiling it and so needs no Microsoft build tools)
 3. `cp .env.example .env`, then adjust it (see the comments in the file).
 4. Create the first administrator: `npm run create-admin -- admin.username "Full Name"`. A temporary password is printed once, and it must be changed at first sign-in.
 5. `npm start`, then sign in and follow the setup checklist on the home page.

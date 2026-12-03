@@ -123,6 +123,9 @@ school computer at the same address.
 ### 7. Start the portal on the school computer
 
 1. Install the portal as described in the README, section **Real installation**, then `npm start`.
+   **On Windows, use `npm install --ignore-scripts`** instead of `npm install`. Without it,
+   npm tries to compile the database engine and fails unless Microsoft's C++ build tools are
+   installed. The app already contains a ready-made Windows version, so nothing is lost.
 2. Allow it through the Windows firewall. When Windows asks about Node.js, tick **Private
    networks** and click *Allow*. If it did not ask, open Command Prompt **as administrator** and
    type:

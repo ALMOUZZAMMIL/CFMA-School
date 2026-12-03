@@ -131,6 +131,10 @@ trouver l'ordinateur de l'école à la même adresse.
 
 1. Installez le portail comme indiqué dans le README, section **Real installation**, puis
    `npm start`.
+   **Sous Windows, tapez `npm install --ignore-scripts`** au lieu de `npm install`. Sinon, npm
+   essaie de compiler le moteur de base de données et échoue si les outils de compilation C++
+   de Microsoft ne sont pas installés. L'application contient déjà une version prête pour
+   Windows : rien n'est perdu.
 2. Autorisez-le dans le pare-feu Windows. Quand Windows pose la question pour Node.js, cochez
    **Réseaux privés** et cliquez *Autoriser*. S'il n'a rien demandé, ouvrez l'Invite de commandes
    **en tant qu'administrateur** et tapez :
