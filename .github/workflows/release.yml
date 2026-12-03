@@ -1,0 +1,62 @@
+# Publishes a version: started by "npm run release" (which pushes a tag such as v1.4.0).
+# Tests on Windows, macOS and Linux, builds and checks the installers, then publishes the
+# GitHub release that every installed school copy checks for updates.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm }
+      - name: The tag matches the version in package.json
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run check-i18n
+      - run: npm test
+
+  installers:
+    needs: test
+    uses: ./.github/workflows/installers.yml
+
+  publish:
+    name: Publish the release
+    needs: installers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: '{app,installers-*}', path: out, merge-multiple: true }
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          notes=$(git for-each-ref "refs/tags/$GITHUB_REF_NAME" --format='%(contents)')
+          v="${GITHUB_REF_NAME#v}"
+          {
+            echo "$notes"
+            echo
+            echo "### Install on a school computer"
+            echo "- Windows: CSMA-School-Setup-$v-windows-x64.exe (right-click > Run as administrator)"
+            echo "- Mac with Apple chip (M1, M2...): CSMA-School-Setup-$v-macos-arm64.pkg"
+            echo "- Mac with Intel chip: CSMA-School-Setup-$v-macos-x64.pkg"
+            echo "- Ubuntu / Debian: CSMA-School-Setup-$v-linux-x64.deb, other Linux: the .tar.gz (sudo ./install.sh)"
+            echo
+            echo "Computers that already have the app install this version by themselves."
+          } > notes.md
+          ls -la out
+          gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --notes-file notes.md

@@ -8,7 +8,7 @@ const auth = require('../../auth');
 const r = express.Router();
 r.use('/admin', auth.requireRole('admin'));
 
-r.get('/admin', (req, res) => res.render('admin/index', { title: req.t('admin.title') }));
+r.get('/admin', (req, res) => res.render('admin/index', { title: req.t('admin.title'), appVersion: require('../../../package.json').version }));
 
 // Same order as before the split, so route matching is unchanged.
 r.use(require('./structure'));
@@ -18,5 +18,6 @@ r.use(require('./timetable'));
 r.use(require('./requests'));
 r.use(require('./settings'));
 r.use(require('./scanner'));
+r.use(require('./updates'));
 
 module.exports = r;

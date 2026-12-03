@@ -19,7 +19,9 @@ test('health check answers without signing in and reveals nothing private', asyn
   assert.strictEqual(body.status, 'ok');
   assert.strictEqual(body.database, 'ok');
   assert.strictEqual(body.schemaVersion, 8);
-  assert.deepStrictEqual(Object.keys(body).sort(), ['database', 'schemaVersion', 'status', 'uptimeSeconds']);
+  // The version is given only to this computer itself (the test connects from it), for the updater.
+  assert.deepStrictEqual(Object.keys(body).sort(), ['database', 'schemaVersion', 'status', 'uptimeSeconds', 'version']);
+  assert.strictEqual(body.version, require('../package.json').version);
   assert.ok(!res.headers.get('set-cookie'), 'no session or CSRF cookie');
   assert.ok(res.headers.get('x-request-id'));
 });

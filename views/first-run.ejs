@@ -1,0 +1,24 @@
+<%- include('partials/public-head') %>
+<section class="auth-wrap">
+  <div class="auth-card">
+    <h1><%= t('firstRun.title') %></h1>
+    <p class="muted"><%= t('firstRun.intro') %></p>
+    <%- include('partials/errors', { errors }) %>
+    <form method="post" action="/first-run" class="form" data-once data-loading>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label for="full_name"><%= t('fields.full_name') %></label>
+      <input id="full_name" name="full_name" value="<%= values.full_name || '' %>" autocomplete="name" required autofocus>
+      <label for="username"><%= t('fields.username') %></label>
+      <input id="username" name="username" value="<%= values.username || '' %>" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="uhelp">
+      <p id="uhelp" class="help"><%= t('admin.usernameFormat') %></p>
+      <label for="password"><%= t('fields.password') %></label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="pwhelp">
+      <p id="pwhelp" class="help"><%= t('auth.passwordHelp') %></p>
+      <label for="confirm"><%= t('auth.confirmPassword') %></label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="btn btn-primary btn-block btn-lg"><%= t('firstRun.create') %></button>
+    </form>
+    <p class="small muted"><%= t('firstRun.onlyHere') %></p>
+  </div>
+</section>
+<%- include('partials/public-foot') %>
