@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
-const Database = require('better-sqlite3');
+const Database = require('../src/sqlite');
 const { seededDb, startApp, Client, ROOT } = require('./helpers');
 
 const { file } = seededDb();

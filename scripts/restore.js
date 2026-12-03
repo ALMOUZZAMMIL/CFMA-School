@@ -7,7 +7,7 @@ require('../src/env');
 process.umask(0o077); // database and backup files private to this account
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
+const Database = require('../src/sqlite');
 const backup = require('../src/backup');
 const serverLock = require('../src/server-lock');
 

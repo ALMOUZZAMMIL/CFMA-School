@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const Database = require('better-sqlite3');
+const Database = require('../src/sqlite');
 const { seededDb, ROOT } = require('./helpers');
 
 const run = (script, args, env) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...args],

@@ -17,11 +17,10 @@
     "import-school-data": "node scripts/import-school-data.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.15"
   },
   "license": "MIT",
   "dependencies": {
-    "better-sqlite3": "^13.0.3",
     "ejs": "^7.0.2",
     "express": "^4.22.3"
   },

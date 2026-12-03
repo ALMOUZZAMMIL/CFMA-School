@@ -5,7 +5,7 @@
 require('../src/env');
 process.umask(0o077); // database and backup files private to this account
 const path = require('path');
-const Database = require('better-sqlite3');
+const Database = require('../src/sqlite');
 const backup = require('../src/backup');
 
 const dbFile = process.env.DATABASE_FILE || path.join(__dirname, '..', 'data', 'school.db');
