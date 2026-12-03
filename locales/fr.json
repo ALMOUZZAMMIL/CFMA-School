@@ -931,7 +931,8 @@
       "reject": "Demande refusée",
       "done": "Demande traitée",
       "update_check_requested": "Vérification de mise à jour demandée",
-      "update_install_requested": "Installation de mise à jour demandée"
+      "update_install_requested": "Installation de mise à jour demandée",
+      "fingerprint_enrol_requested": "Enregistrement d’empreinte demandé"
     },
     "entities": {
       "class_session": "Cours",
@@ -1254,7 +1255,30 @@
     "boardTab": "Cours et vérifications",
     "noLogin": "pas de compte portail",
     "nowLesson": "Votre cours maintenant",
-    "nextLesson": "Votre prochain cours"
+    "nextLesson": "Votre prochain cours",
+    "onScanner": "Sur le lecteur",
+    "fingerprint": "Empreinte",
+    "enrolButton": "Enregistrer l’empreinte",
+    "autoPins": "Donner les numéros automatiquement",
+    "sendAll": "Envoyer tous les enseignants au lecteur",
+    "syncHelp": "Inutile de saisir les enseignants sur le lecteur : chaque enseignant qui a un numéro est envoyé à chaque lecteur approuvé (numéro et nom) en quelques secondes. « Enregistrer l’empreinte » fait demander au lecteur le doigt de cet enseignant (3 appuis) ; l’enseignant doit être devant le lecteur. Si votre lecteur n’affiche pas la demande, enregistrez le doigt sur le lecteur (Nouvel utilisateur) avec le même numéro.",
+    "sentToScanner": "C’est fait. Les enseignants sont envoyés au lecteur (quelques secondes).",
+    "pinsGiven": "Numéros attribués. Ils seront envoyés au lecteur dès que vous l’aurez approuvé.",
+    "nothingToSend": "Rien à envoyer : donnez d’abord des numéros aux enseignants, et approuvez un lecteur.",
+    "enrolRequested": "Le lecteur va demander le doigt dans quelques secondes. L’enseignant appuie 3 fois avec le même doigt.",
+    "enrolImpossible": "Impossible : l’enseignant doit avoir un numéro, et un lecteur doit être approuvé.",
+    "cmd": {
+      "queued": "En attente du lecteur",
+      "sent": "Envoyé",
+      "done": "✓ Sur le lecteur",
+      "failed": "Refusé par le lecteur"
+    },
+    "enrol": {
+      "queued": "En attente du lecteur",
+      "sent": "Le lecteur demande le doigt",
+      "done": "✓ Empreinte enregistrée",
+      "failed": "Non enregistrée (réessayez, ou enregistrez sur le lecteur)"
+    }
   },
   "calendar": {
     "title": "Calendrier scolaire",

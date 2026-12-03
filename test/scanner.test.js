@@ -253,3 +253,50 @@ test('the class day calendar shows every class, or one class, for a chosen day',
   assert.strictEqual(one.status, 200);
   assert.strictEqual((await admin.get('/admin/scanner/calendar?date=nonsense')).status, 200);
 });
+
+test('teachers are put on the scanner from the portal, and the scanner can be asked to take a finger', async () => {
+  const d = ctx.db.get();
+  const admin = await new Client(ctx.base).login('demo.admin');
+  // A new scanner checks in and is approved: every teacher with a number is queued for it.
+  await device('/iclock/cdata?SN=SYNC000001');
+  const dev = q("SELECT * FROM scan_devices WHERE serial = 'SYNC000001'");
+  // Before approval it gets no instructions.
+  assert.strictEqual((await device('/iclock/getrequest?SN=SYNC000001')).text, 'OK');
+  await admin.get('/admin/scanner');
+  await admin.post(`/admin/scanner/devices/${dev.id}`, { action: 'approve', name: 'Office 2', allowed_ip: '' });
+  // A teacher without a number gets the next free one automatically.
+  const fresh = d.prepare("INSERT INTO users (username, password_hash, full_name, role, active) VALUES ('new.teacher', 'x', 'Mme Ngo Bîlong', 'teacher', 0)").run().lastInsertRowid;
+  await admin.get('/admin/scanner');
+  assert.strictEqual((await admin.post('/admin/scanner/auto-pins', {})).status, 302);
+  const pin = q('SELECT scanner_pin FROM users WHERE id = ?', fresh).scanner_pin;
+  assert.match(pin, /^\d+$/);
+  assert.ok(Number(pin) >= 101);
+
+  // The scanner collects the instructions: one "add user" line per teacher, names made safe.
+  const got = (await device('/iclock/getrequest?SN=SYNC000001')).text;
+  const lines = got.split('\n');
+  assert.ok(lines.every((l) => /^C:\d+:DATA UPDATE USERINFO PIN=\d+\tName=[A-Za-z0-9 .'-]*\t/.test(l)), got);
+  assert.ok(lines.some((l) => l.includes(`PIN=${pin}\tName=Mme Ngo Bilong\t`)));
+  // Collected once only; the next check-in has nothing new.
+  assert.strictEqual((await device('/iclock/getrequest?SN=SYNC000001')).text, 'OK');
+
+  // The scanner reports: all worked.
+  const ids = lines.map((l) => l.split(':')[1]);
+  await device('/iclock/devicecmd?SN=SYNC000001', { method: 'POST', body: ids.map((id) => `ID=${id}&Return=0&CMD=DATA`).join('\n') });
+  assert.strictEqual(q("SELECT COUNT(*) n FROM scan_device_commands WHERE device_id = ? AND status = 'done'", dev.id).n, lines.length);
+
+  // "Enrol fingerprint": the scanner is asked to take that teacher's finger.
+  await admin.get('/admin/scanner');
+  assert.strictEqual((await admin.post(`/admin/scanner/enrol/${fresh}`, {})).status, 302);
+  const enrol = (await device('/iclock/getrequest?SN=SYNC000001')).text;
+  assert.match(enrol, new RegExp(`ENROLL_FP PIN=${pin}\tFID=0\tRETRY=3\tOVERWRITE=1`));
+  const enrolId = enrol.split('\n').find((l) => l.includes('ENROLL_FP')).split(':')[1];
+  // Another scanner cannot report on this one's instructions.
+  await device('/iclock/cdata?SN=OTHER00001');
+  await device('/iclock/devicecmd?SN=OTHER00001', { method: 'POST', body: `ID=${enrolId}&Return=0&CMD=ENROLL_FP` });
+  assert.strictEqual(q('SELECT status FROM scan_device_commands WHERE id = ?', enrolId).status, 'sent');
+  await device('/iclock/devicecmd?SN=SYNC000001', { method: 'POST', body: `ID=${enrolId}&Return=0&CMD=ENROLL_FP` });
+  assert.strictEqual(q('SELECT status FROM scan_device_commands WHERE id = ?', enrolId).status, 'done');
+  const page = await admin.get('/admin/scanner');
+  assert.match(page.text, /Fingerprint taken|Empreinte enregistrée/);
+});

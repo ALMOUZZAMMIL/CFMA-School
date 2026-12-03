@@ -3,8 +3,9 @@
 // "Cloud server" setting on the device, also called the push protocol). The device calls:
 //   GET  /iclock/cdata?SN=...            on start: asks for its settings
 //   POST /iclock/cdata?SN=...&table=ATTLOG  sends attendance lines "staff number <tab> date time ..."
-//   GET  /iclock/getrequest?SN=...       every few seconds: asks for commands (we send none)
-//   POST /iclock/devicecmd?SN=...        reports on commands
+//   GET  /iclock/getrequest?SN=...       every few seconds: asks for instructions (teachers to
+//                                        add, fingerprint to take; see scanner-sync.js)
+//   POST /iclock/devicecmd?SN=...        reports whether each instruction worked
 //
 // These requests carry no password (the device cannot sign in), so:
 //  - a device the portal has never seen is recorded as "waiting for approval", and its scans
@@ -17,6 +18,7 @@ const express = require('express');
 const db = require('../db');
 const log = require('../log');
 const scanner = require('../scanner');
+const sync = require('../scanner-sync');
 
 const r = express.Router();
 r.use('/iclock', express.text({ type: () => true, limit: '1mb' }));
@@ -81,7 +83,20 @@ r.post('/iclock/cdata', (req, res) => {
   plain(res, `OK: ${scans.length}`);
 });
 
-r.get('/iclock/getrequest', (req, res) => (device(req) ? plain(res, 'OK') : plain(res, 'ERROR', 403)));
-r.post('/iclock/devicecmd', (req, res) => (device(req) ? plain(res, 'OK') : plain(res, 'ERROR', 403)));
+// Instructions go only to an approved scanner.
+r.get('/iclock/getrequest', (req, res) => {
+  const dev = device(req);
+  if (!dev) return plain(res, 'ERROR', 403);
+  const cmds = dev.status === 'active' ? sync.collect(dev.id) : null;
+  if (cmds) log.info('instructions sent to scanner', { serial: dev.serial, lines: cmds.split('\n').length });
+  plain(res, cmds || 'OK');
+});
+r.post('/iclock/devicecmd', (req, res) => {
+  const dev = device(req);
+  if (!dev) return plain(res, 'ERROR', 403);
+  const n = sync.report(dev.id, typeof req.body === 'string' ? req.body : '');
+  if (n) log.info('scanner reported on instructions', { serial: dev.serial, count: n });
+  plain(res, 'OK');
+});
 
 module.exports = r;

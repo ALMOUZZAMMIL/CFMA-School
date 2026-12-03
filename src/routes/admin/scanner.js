@@ -9,6 +9,7 @@ const db = require('../../db');
 const auth = require('../../auth');
 const config = require('../../config');
 const scanner = require('../../scanner');
+const sync = require('../../scanner-sync');
 const { int, str, isDate, isTime } = require('../../util');
 const { back } = require('./shared');
 
@@ -31,6 +32,8 @@ function setupData() {
     teachers: d.prepare(`SELECT u.id, u.full_name, u.scanner_pin, u.active,
         (SELECT MAX(scanned_at) FROM scans WHERE user_id = u.id) AS last_scan
       FROM users u WHERE u.role = 'teacher' ORDER BY u.full_name`).all(),
+    onScanner: sync.stateByTeacher(),
+    hasActiveDevice: !!d.prepare("SELECT 1 FROM scan_devices WHERE status = 'active'").get(),
     unknownPins: d.prepare('SELECT pin, COUNT(*) n, MAX(scanned_at) last FROM scans WHERE user_id IS NULL GROUP BY pin ORDER BY last DESC LIMIT 20').all(),
     testAllowed: testScansAllowed(),
   };
@@ -59,7 +62,11 @@ r.post('/admin/scanner/devices/:id', (req, res) => {
     db.audit({ entity: 'scan_device', entityId: dev.id, action: action || 'update', userId: req.user.id,
       before: { name: dev.name, allowed_ip: dev.allowed_ip, status: dev.status }, after: next });
   })();
-  if (action === 'approve') scanner.recomputeDate(res.locals.today);
+  if (action === 'approve') {
+    scanner.recomputeDate(res.locals.today);
+    // A newly approved scanner receives every teacher who already has a staff number.
+    sync.sendTeachers({ deviceId: dev.id, by: req.user.id });
+  }
   back(res, '/admin/scanner#devices', 'ok', 'common.saved');
 });
 
@@ -80,6 +87,7 @@ r.post('/admin/scanner/pins', (req, res) => {
     }
   }
   let changed = 0;
+  const changedIds = [];
   d.transaction(() => {
     // Clear first, so two teachers can swap numbers in one save.
     for (const tch of teachers) if ((tch.scanner_pin || null) !== wanted.get(tch.id)) d.prepare('UPDATE users SET scanner_pin = NULL WHERE id = ?').run(tch.id);
@@ -89,9 +97,30 @@ r.post('/admin/scanner/pins', (req, res) => {
       scanner.setPin(tch.id, pin);
       db.audit({ entity: 'user', entityId: tch.id, action: 'scanner_pin', userId: req.user.id, before: { scanner_pin: tch.scanner_pin }, after: { scanner_pin: pin } });
       changed++;
+      if (pin) changedIds.push(tch.id);
     }
   })();
+  if (changedIds.length) sync.sendTeachers({ userIds: changedIds, by: req.user.id });
   back(res, '/admin/scanner#pins', changed ? 'ok' : 'info', changed ? 'common.saved' : 'common.noChanges');
+});
+
+// Gives a staff number to every teacher who has none, and puts everyone on the scanners.
+r.post('/admin/scanner/auto-pins', (req, res) => {
+  sync.assignPins(req.user.id);
+  const sent = sync.sendTeachers({ by: req.user.id });
+  back(res, '/admin/scanner#pins', 'ok', sent ? 'scanner.sentToScanner' : 'scanner.pinsGiven');
+});
+
+// Puts every teacher with a staff number on every approved scanner again.
+r.post('/admin/scanner/send-all', (req, res) => {
+  const n = sync.sendTeachers({ by: req.user.id });
+  back(res, '/admin/scanner#pins', n ? 'ok' : 'error', n ? 'scanner.sentToScanner' : 'scanner.nothingToSend');
+});
+
+// The scanner asks this teacher to press a finger.
+r.post('/admin/scanner/enrol/:id', (req, res) => {
+  const ok = sync.requestEnrol(int(req.params.id), { by: req.user.id });
+  back(res, '/admin/scanner#pins', ok ? 'ok' : 'error', ok ? 'scanner.enrolRequested' : 'scanner.enrolImpossible');
 });
 
 r.post('/admin/scanner/rules', (req, res) => {

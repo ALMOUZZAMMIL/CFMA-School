@@ -59,6 +59,13 @@ you are not locked out if one is away.
 
 ### 4. Enrol each teacher
 
+> **Easier, once Part 2 is done:** you do not need to type teachers on the scanner. In the portal,
+> **Scanner set-up → Staff numbers**, click **Give numbers automatically**: every teacher gets a
+> number and is sent to the scanner by itself. Then, with the teacher standing at the scanner,
+> click **Enrol fingerprint** next to their name: the scanner asks for their finger (3 presses).
+> If your scanner's firmware does not show that request, do the steps below with the number the
+> portal shows.
+
 Do this with each teacher present.
 
 1. **User Mgt. → New User**.
@@ -158,6 +165,9 @@ or update the firmware. Until then, skip steps 8 and 9 and use the USB stick eve
    Then nothing else can pretend to be the scanner.
 
 ### 10. Type the teachers' staff numbers in the portal
+
+(Skip this step if you used **Give numbers automatically** in the portal: the numbers are
+already there, and already on the scanner.)
 
 1. Still in **Scanner set-up**, section **Staff numbers**.
 2. Next to each teacher, type the **User ID** from your list in step 4 (`101`, `102`...). Save.

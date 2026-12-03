@@ -931,7 +931,8 @@
       "reject": "Request rejected",
       "done": "Request handled",
       "update_check_requested": "Update check requested",
-      "update_install_requested": "Update installation requested"
+      "update_install_requested": "Update installation requested",
+      "fingerprint_enrol_requested": "Fingerprint enrolment requested"
     },
     "entities": {
       "class_session": "Lesson",
@@ -1254,7 +1255,30 @@
     "boardTab": "Lessons and review",
     "noLogin": "no portal login",
     "nowLesson": "Your lesson now",
-    "nextLesson": "Your next lesson"
+    "nextLesson": "Your next lesson",
+    "onScanner": "On the scanner",
+    "fingerprint": "Fingerprint",
+    "enrolButton": "Enrol fingerprint",
+    "autoPins": "Give numbers automatically",
+    "sendAll": "Send all teachers to the scanner",
+    "syncHelp": "You do not need to type teachers on the scanner: each teacher with a number is sent to every approved scanner (number and name) within a few seconds. Enrol fingerprint makes the scanner ask that teacher to press a finger 3 times; the teacher must be standing at the scanner. If your scanner does not show the request, enrol the finger on the scanner (New User) with the same number.",
+    "sentToScanner": "Done. The teachers are being sent to the scanner (a few seconds).",
+    "pinsGiven": "Numbers given. They will be sent to the scanner as soon as you approve it.",
+    "nothingToSend": "Nothing to send: give the teachers numbers first, and approve a scanner.",
+    "enrolRequested": "The scanner will ask for the finger within a few seconds. The teacher presses the same finger 3 times.",
+    "enrolImpossible": "Not possible: the teacher needs a number, and a scanner must be approved.",
+    "cmd": {
+      "queued": "Waiting for the scanner",
+      "sent": "Sent",
+      "done": "✓ On the scanner",
+      "failed": "Refused by the scanner"
+    },
+    "enrol": {
+      "queued": "Waiting for the scanner",
+      "sent": "Scanner is asking for the finger",
+      "done": "✓ Fingerprint taken",
+      "failed": "Not taken (try again, or enrol on the scanner)"
+    }
   },
   "calendar": {
     "title": "School calendar",

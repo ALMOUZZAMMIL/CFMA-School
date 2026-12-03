@@ -64,6 +64,13 @@ administrateurs, vous n'êtes pas bloqué si l'un est absent.
 
 ### 4. Enregistrer chaque enseignant
 
+> **Plus simple, une fois la partie 2 faite :** inutile de saisir les enseignants sur le lecteur.
+> Dans le portail, **Configuration du lecteur → Numéros du personnel**, cliquez sur **Donner les
+> numéros automatiquement** : chaque enseignant reçoit un numéro et est envoyé au lecteur tout seul.
+> Ensuite, l’enseignant devant le lecteur, cliquez sur **Enregistrer l’empreinte** à côté de son
+> nom : le lecteur demande son doigt (3 appuis). Si le micrologiciel de votre lecteur n’affiche pas
+> cette demande, suivez les étapes ci-dessous avec le numéro affiché par le portail.
+
 À faire avec chaque enseignant présent.
 
 1. **User Mgt. → New User**.
@@ -168,6 +175,9 @@ utilisez la clé USB chaque jour (voir *Avec une clé USB*, plus bas) ; faites l
    **Seulement depuis l'adresse**. Ainsi, aucun autre appareil ne peut se faire passer pour elle.
 
 ### 10. Taper les numéros du personnel dans le portail
+
+(Inutile si vous avez utilisé **Donner les numéros automatiquement** dans le portail : les numéros
+y sont déjà, et déjà sur le lecteur.)
 
 1. Toujours dans **Réglages de la pointeuse**, section **Numéros du personnel**.
 2. À côté de chaque enseignant, tapez l'**ID utilisateur** de votre liste de l'étape 4
