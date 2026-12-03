@@ -1302,7 +1302,24 @@
       "admin": "Staff",
       "holiday": "Holiday",
       "other": "Other"
-    }
+    },
+    "addEvent": "Add an event",
+    "addHoliday": "Add a holiday",
+    "editEvent": "Change an event",
+    "editHoliday": "Change a holiday",
+    "editNamed": "Change: {name}",
+    "type": "Type",
+    "titleFr": "Title (French)",
+    "titleEn": "Title (English)",
+    "audienceFr": "For whom (French)",
+    "audienceEn": "For whom (English)",
+    "venue": "Place",
+    "oneDayHelp": "Leave empty for a single day.",
+    "pauseHelp": "Only used for an evaluation: whether lessons stop during it.",
+    "holidayHelp": "A day or period without classes. Lessons, attendance and the curriculum tracker skip these days.",
+    "importedHelp": "This event comes from the school's calendar file. Your change is kept, even if the file is imported again.",
+    "confirmDelete": "Remove this event from the calendar?",
+    "confirmDeleteHoliday": "Remove this holiday? These days will count as school days again."
   },
   "exams": {
     "title": "Exam timetable",

@@ -764,6 +764,7 @@ a.metric:hover { background: var(--primary-tint); color: var(--text); }
 .cal-list { list-style: none; margin: 0; padding: 0; }
 .cal-item { display: grid; grid-template-columns: 52px 1fr auto; gap: .8rem; align-items: start; padding: .65rem 0; border-top: 1px solid var(--line); }
 .cal-item:first-child { border-top: 0; }
+.cal-item.can-edit { grid-template-columns: 52px 1fr auto auto; }
 .cal-item.is-past { opacity: .55; }
 .cal-item.is-now .cal-title::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: .4rem; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .cal-title { font-weight: 600; color: var(--text); }
@@ -774,7 +775,7 @@ a.metric:hover { background: var(--primary-tint); color: var(--text); }
 .cal-deadline, .cal-tag-deadline { background: var(--warn-soft); color: var(--warn); }
 .cal-holiday, .cal-tag-holiday { background: var(--accent-soft); color: var(--accent-text); }
 .cal-meeting, .cal-tag-meeting { background: #e6f4f7; color: #19788c; }
-@media (max-width: 560px) { .cal-item { grid-template-columns: 46px 1fr; } .cal-item .tag { grid-column: 2; justify-self: start; } .cal-badge { width: 46px; } }
+@media (max-width: 560px) { .cal-item, .cal-item.can-edit { grid-template-columns: 46px 1fr; } .cal-item .tag, .cal-item .btn { grid-column: 2; justify-self: start; } .cal-badge { width: 46px; } }
 .tt-lesson.tt-clash { box-shadow: inset 0 0 0 2px var(--bad); }
 .tt-lesson .tt-clash-note { display: inline-block; margin-bottom: .2rem; padding: 0 .35rem; border-radius: 4px; background: var(--bad-soft); color: var(--bad); font-size: .7rem; font-weight: 700; }
 

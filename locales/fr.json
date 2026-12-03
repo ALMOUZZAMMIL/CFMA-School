@@ -1302,7 +1302,24 @@
       "admin": "Personnel",
       "holiday": "Congé",
       "other": "Autre"
-    }
+    },
+    "addEvent": "Ajouter un événement",
+    "addHoliday": "Ajouter un congé",
+    "editEvent": "Modifier un événement",
+    "editHoliday": "Modifier un congé",
+    "editNamed": "Modifier : {name}",
+    "type": "Type",
+    "titleFr": "Titre (français)",
+    "titleEn": "Titre (anglais)",
+    "audienceFr": "Pour qui (français)",
+    "audienceEn": "Pour qui (anglais)",
+    "venue": "Lieu",
+    "oneDayHelp": "Laissez vide pour un seul jour.",
+    "pauseHelp": "Sert seulement pour une évaluation : les cours s'arrêtent-ils pendant ce temps ?",
+    "holidayHelp": "Un jour ou une période sans cours. Les cours, l'appel et le suivi du programme ne comptent pas ces jours.",
+    "importedHelp": "Cet événement vient du fichier du calendrier de l'établissement. Votre modification est conservée, même si le fichier est importé de nouveau.",
+    "confirmDelete": "Retirer cet événement du calendrier ?",
+    "confirmDeleteHoliday": "Retirer ce congé ? Ces jours redeviendront des jours de classe."
   },
   "exams": {
     "title": "Calendrier des examens",

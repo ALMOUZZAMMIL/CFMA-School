@@ -50,6 +50,16 @@ function importAll(d, data, { log = () => {} } = {}) {
   return stats;
 }
 
+// An imported event or holiday that the administration changed or removed in the app.
+function skipped(d, kind, key) {
+  return !!d.prepare('SELECT 1 FROM import_skips WHERE kind = ? AND key = ?').get(kind, key);
+}
+
+// Called when the administration changes or removes an imported event or holiday in the app.
+function skipImport(d, kind, key) {
+  d.prepare('INSERT OR IGNORE INTO import_skips (kind, key) VALUES (?, ?)').run(kind, key);
+}
+
 function importCalendar(d, cal, stats) {
   const y = cal.year;
   let year = d.prepare('SELECT * FROM academic_years WHERE name = ?').get(y.name);
@@ -67,6 +77,7 @@ function importCalendar(d, cal, stats) {
   }
   for (const c of cal.closures || []) {
     const reason = `${c.reason_fr} / ${c.reason_en}`;
+    if (skipped(d, 'closure', `${c.start_date}|${c.end_date}`)) continue; // changed or removed in the app
     if (!d.prepare('SELECT 1 FROM closures WHERE year_id = ? AND start_date = ? AND end_date = ?').get(year.id, c.start_date, c.end_date)) {
       d.prepare('INSERT INTO closures (year_id, start_date, end_date, reason) VALUES (?, ?, ?, ?)').run(year.id, c.start_date, c.end_date, reason);
       stats.closures++;
@@ -83,6 +94,7 @@ function importCalendar(d, cal, stats) {
       VALUES (@year_id, @start_date, @end_date, @category, @title_fr, @title_en, @audience_fr, @audience_en, @venue, @note, @pauses)`);
     for (const e of cal.events) {
       const end = e.end_date || e.start_date;
+      if (skipped(d, 'event', `${e.start_date}|${end}|${e.title_fr}`)) continue; // changed or removed in the app
       const kept = pauses.get(`${e.start_date}|${end}|${e.title_fr}`);
       ins.run({ year_id: year.id, start_date: e.start_date, end_date: end, category: e.category || 'other', title_fr: e.title_fr, title_en: e.title_en, audience_fr: e.audience_fr || null, audience_en: e.audience_en || null, venue: e.venue || null, note: e.check || null, pauses: kept === undefined ? 1 : kept });
       stats.events++;
@@ -214,4 +226,4 @@ function importProgramme(d, p, yearId, stats, log) {
   });
 }
 
-module.exports = { loadFolder, importAll, mergePeriods };
+module.exports = { loadFolder, importAll, mergePeriods, skipImport };

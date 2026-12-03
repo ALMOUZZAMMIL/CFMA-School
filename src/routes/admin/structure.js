@@ -6,6 +6,7 @@ const db = require('../../db');
 const auth = require('../../auth');
 const { int, str, isDate } = require('../../util');
 const { back } = require('./shared');
+const { skipImport } = require('../../school-import');
 
 const r = express.Router();
 r.use('/admin', auth.requireRole('admin'));
@@ -92,6 +93,7 @@ r.post('/admin/closures', (req, res) => {
 r.post('/admin/closures/:id/delete', (req, res) => {
   const c = db.get().prepare('SELECT * FROM closures WHERE id = ?').get(int(req.params.id));
   if (!c) return auth.notFound(req, res);
+  skipImport(db.get(), 'closure', `${c.start_date}|${c.end_date}`); // a later import does not bring it back
   db.get().prepare('DELETE FROM closures WHERE id = ?').run(c.id);
   db.audit({ entity: 'closure', entityId: c.id, action: 'delete', userId: req.user.id, before: c });
   back(res, `/admin/structure?year=${c.year_id}`, 'ok', 'common.deleted');
