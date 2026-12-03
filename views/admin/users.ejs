@@ -14,7 +14,7 @@
 <% if (!rows.length) { %><div class="empty"><p><%= t('admin.noUsers') %></p></div><% } else { %>
 <div class="table-wrap"><table>
   <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('fields.username') %></th><th><%= t('fields.role') %></th><th><%= t('attendance.status') %></th><th><%= t('admin.lastLogin') %></th></tr></thead>
-  <tbody><% rows.forEach(function (u) { %><tr><td><a href="/admin/users/<%= u.id %>"><%= u.full_name %></a></td><td><%= u.username %></td><td><%= t('roles.' + u.role) %></td>
+  <tbody><% rows.forEach(function (u) { %><tr><td><a href="/admin/users/<%= u.id %>"><%= u.full_name %></a></td><td><%= u.username %></td><td><%= t('roles.' + u.role) %><% if (u.is_technical) { %> · <%= t('admin.technical') %><% } %></td>
     <td><% if (!u.active) { %><span class="badge badge-cancelled"><span aria-hidden="true">⊘</span> <%= t('common.inactive') %></span><% } else if (u.must_change_password) { %><span class="badge badge-planned"><span aria-hidden="true">◷</span> <%= t('admin.awaitingFirstLogin') %></span><% } else { %><span class="badge badge-held"><span aria-hidden="true">✓</span> <%= t('common.active') %></span><% } %></td>
     <td class="small"><%= u.last_login_at ? fmt.dateTime(u.last_login_at) : '—' %></td></tr><% }) %></tbody>
 </table></div>

@@ -166,6 +166,14 @@ function requireRole(...roles) {
   };
 }
 
+// The technical side of the app (updates, logo and colours): only an administrator marked as
+// technical manager, usually the person who installed and maintains the app.
+function requireTechnical(req, res, next) {
+  if (!req.user) return res.redirect('/login');
+  if (req.user.role !== 'admin' || !req.user.is_technical) return forbidden(req, res);
+  next();
+}
+
 function forbidden(req, res) {
   return res.status(403).render('error', { title: res.locals.t('errors.forbiddenTitle'), message: res.locals.t('errors.forbidden') });
 }
@@ -182,7 +190,7 @@ const pruneAttempts = (now) => guard.prune(now);
 
 module.exports = {
   hashPassword, verifyPassword, DUMMY_HASH, createSession, destroySession, setSessionCookie, clearSessionCookie,
-  loadSession, csrfProtect, ensureAnonCsrf, requireLogin, requireRole, forbidden, notFound,
+  loadSession, csrfProtect, ensureAnonCsrf, requireLogin, requireRole, requireTechnical, forbidden, notFound,
   pruneAttempts, cookieOptions,
   parseDbTime, dbTime, idleLimitMs, maxLifetimeMs,
 };

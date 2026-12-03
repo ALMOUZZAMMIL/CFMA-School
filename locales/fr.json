@@ -866,7 +866,10 @@
     "emailHelp": "Facultatif. La personne peut l'utiliser pour se connecter à la place de l'identifiant.",
     "emailTaken": "cette adresse e-mail est déjà utilisée par un autre compte.",
     "pickClass": "Choisissez une classe pour voir et modifier ses cours et ses créneaux.",
-    "courseCount": "Cours : {n}"
+    "courseCount": "Cours : {n}",
+    "technical": "Responsable technique",
+    "technicalHelp": "Peut installer les mises à jour et changer le logo et les couleurs, et aucun administrateur de l'établissement ne peut modifier, réinitialiser ou désactiver ce compte. À réserver à la personne qui entretient l'application.",
+    "technicalLocked": "C'est le compte du responsable technique (la personne qui entretient l'application). Seul un responsable technique peut le modifier ou réinitialiser son mot de passe."
   },
   "settings": {
     "school": "Établissement",

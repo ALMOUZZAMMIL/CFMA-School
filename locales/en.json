@@ -866,7 +866,10 @@
     "emailHelp": "Optional. The person can sign in with it instead of the username.",
     "emailTaken": "this email address is already used by another account.",
     "pickClass": "Choose a class to see and edit its courses and weekly slots.",
-    "courseCount": "Courses: {n}"
+    "courseCount": "Courses: {n}",
+    "technical": "Technical manager",
+    "technicalHelp": "Can install updates and change the logo and colours, and no school administrator can change, reset or switch off this account. Keep it for the person who maintains the app.",
+    "technicalLocked": "This is the technical manager's account (the person who maintains the app). Only a technical manager can change it or reset its password."
   },
   "settings": {
     "school": "School",

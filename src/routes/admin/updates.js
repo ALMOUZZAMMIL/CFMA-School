@@ -10,7 +10,8 @@ const home = require('../../updater/home');
 const APP_VERSION = require('../../../package.json').version;
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+// Installing updates is the technical manager's job, not the school administration's.
+r.use('/admin/updates', auth.requireTechnical);
 
 function installPaths() { return process.env.CSMA_HOME ? home.paths(process.env.CSMA_HOME) : null; }
 

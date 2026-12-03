@@ -52,6 +52,8 @@ r.post('/admin/settings', (req, res) => {
     else v = str(req.body[key], 200);
     if (key === 'currency') v = v.toUpperCase();
     if (key.startsWith('brand_')) v = v.toLowerCase();
+    // Logo and colours belong to the technical manager; a school administrator keeps them as they are.
+    if (key.startsWith('brand_') && !req.user.is_technical) v = before[key];
     if (!SETTING_RULES[key](v)) errors.push({ field: key, key: key === 'brand_primary' ? 'settings.primaryContrast' : 'validation.checkFields' });
     next[key] = v;
   }

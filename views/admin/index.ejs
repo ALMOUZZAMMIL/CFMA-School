@@ -10,7 +10,7 @@
   <a class="hub-card" href="/announcements/manage"><h2><%= t('announcements.manageTitle') %></h2><p><%= t('admin.announcementsHelp') %></p></a>
   <a class="hub-card" href="/admin/settings"><h2><%= t('admin.settings') %></h2><p><%= t('admin.settingsHelp') %></p></a>
   <a class="hub-card" href="/admin/outbox"><h2><%= t('outbox.title') %></h2><p><%= t('outbox.help') %></p></a>
-  <a class="hub-card" href="/admin/updates"><h2><%= t('updates.title') %></h2><p><%= t('updates.hubHelp', { version: appVersion }) %></p></a>
+  <% if (user.is_technical) { %><a class="hub-card" href="/admin/updates"><h2><%= t('updates.title') %></h2><p><%= t('updates.hubHelp', { version: appVersion }) %></p></a><% } %>
   <a class="hub-card" href="/admin/audit"><h2><%= t('audit.title') %></h2><p><%= t('audit.help') %></p></a>
 </div>
 <%- include('../partials/foot') %>

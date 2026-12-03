@@ -74,10 +74,13 @@ function isActive(item, path) {
   return item.match.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
-function build(role, path, counts = {}) {
+// Entries only a technical manager sees (see migration 11).
+const TECHNICAL = ['updates'];
+
+function build(role, path, counts = {}, { technical = false } = {}) {
   const groups = (MENUS[role] || []).map(([title, keys]) => ({
     title,
-    items: keys.map((k) => {
+    items: keys.filter((k) => technical || !TECHNICAL.includes(k)).map((k) => {
       const it = ITEMS[k];
       return { id: k, href: it.href, key: it.key, icon: it.icon, active: isActive(it, path), count: it.count ? counts[it.count] || 0 : 0 };
     }),
