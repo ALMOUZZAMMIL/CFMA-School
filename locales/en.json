@@ -848,6 +848,7 @@
     "guardianHelp": "A parent can only see the children linked here.",
     "noGuardians": "No parent is linked yet.",
     "linkExisting": "Link an existing parent account",
+    "noParentAccounts": "No parent accounts yet. Create one with the form next to this one.",
     "link": "Link",
     "newParent": "Create a new parent account",
     "createAndLink": "Create and link",
@@ -1364,5 +1365,11 @@
     "nameNeeded": "Please enter the full name.",
     "create": "Create the account and start",
     "onlyHere": "This page only appears on the computer where the app is installed, and only until the first account exists."
+  },
+  "relation": {
+    "father": "Father",
+    "mother": "Mother",
+    "guardian": "Guardian",
+    "other": "Other"
   }
 }

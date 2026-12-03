@@ -22,10 +22,14 @@
     <form method="post" action="/admin/students/<%= st.id %>/guardians" class="form subcard">
       <h3><%= t('admin.linkExisting') %></h3>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (parents.length) { %>
       <label for="parent_id"><%= t('roles.parent') %></label>
       <select id="parent_id" name="parent_id" required><option value=""><%= t('common.choose') %></option><% parents.forEach(function (p) { %><option value="<%= p.id %>"><%= p.full_name %> (<%= p.username %>)</option><% }) %></select>
-      <label for="rel1"><%= t('fields.relationship') %></label><input id="rel1" name="relationship" maxlength="40">
+      <%- include('../partials/relationship-select', { id: 'rel1', value: '' }) %>
       <button class="btn"><%= t('admin.link') %></button>
+      <% } else { %>
+      <p class="muted"><%= t('admin.noParentAccounts') %></p>
+      <% } %>
     </form>
     <form method="post" action="/admin/students/<%= st.id %>/guardians" class="form subcard">
       <h3><%= t('admin.newParent') %></h3>
@@ -34,7 +38,7 @@
       <label for="puser"><%= t('fields.username') %></label><input id="puser" name="username" required pattern="[A-Za-z0-9._\-]{3,40}" autocapitalize="none">
       <label for="pphone"><%= t('fields.phone') %></label><input id="pphone" name="phone" type="tel" placeholder="+237 6XX XX XX XX">
       <label for="plang"><%= t('fields.language') %></label><select id="plang" name="language"><option value="fr">Français</option><option value="en">English</option></select>
-      <label for="rel2"><%= t('fields.relationship') %></label><input id="rel2" name="relationship" maxlength="40">
+      <%- include('../partials/relationship-select', { id: 'rel2', value: '' }) %>
       <button class="btn btn-primary"><%= t('admin.createAndLink') %></button>
     </form>
   </div>

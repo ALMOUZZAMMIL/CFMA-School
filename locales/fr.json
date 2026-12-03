@@ -848,6 +848,7 @@
     "guardianHelp": "Un parent ne voit que les enfants associés ici.",
     "noGuardians": "Aucun parent n’est encore associé.",
     "linkExisting": "Associer un compte parent existant",
+    "noParentAccounts": "Aucun compte parent pour l’instant. Créez-en un avec le formulaire à côté.",
     "link": "Associer",
     "newParent": "Créer un nouveau compte parent",
     "createAndLink": "Créer et associer",
@@ -1364,5 +1365,11 @@
     "nameNeeded": "Veuillez saisir le nom complet.",
     "create": "Créer le compte et commencer",
     "onlyHere": "Cette page n’apparaît que sur l’ordinateur où l’application est installée, et seulement tant qu’aucun compte n’existe."
+  },
+  "relation": {
+    "father": "Père",
+    "mother": "Mère",
+    "guardian": "Tuteur / tutrice",
+    "other": "Autre"
   }
 }
