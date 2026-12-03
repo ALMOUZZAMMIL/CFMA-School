@@ -151,7 +151,9 @@ trouver l'ordinateur de l'école à la même adresse.
 4. **Server Address** : l'adresse de l'ordinateur de l'école, par exemple `192.168.1.10`.
 5. **Server Port** : `3000`.
 6. **Enable Proxy Server** : désactivé.
-7. Enregistrez, puis redémarrez la pointeuse (éteindre et rallumer).
+7. **HTTPS** (si affiché) : **désactivé**. Le portail sur l'ordinateur de l'école utilise le HTTP
+   simple ; avec HTTPS activé, les pointages n'arrivent jamais.
+8. Enregistrez, puis redémarrez la pointeuse (éteindre et rallumer).
 
 **Pas de menu *Cloud Server Setting* ?** L'ADMS est une option sur le K40 Pro. Demandez au vendeur
 de l'activer ou de mettre à jour le logiciel interne. En attendant, sautez les étapes 8 et 9 et
@@ -225,7 +227,7 @@ jour (par exemple après le dernier cours).
 
 | Ce que vous voyez | Ce qu'il faut vérifier |
 | --- | --- |
-| La pointeuse n'apparaît jamais sous *Pointeuses* | Le portail tourne-t-il ? Le `ping` marche-t-il (étape 6) ? Le test au téléphone marche-t-il (étape 7, pare-feu) ? L'adresse et le port sont-ils justes (étape 8) ? Redémarrez la pointeuse. |
+| La pointeuse n'apparaît jamais sous *Pointeuses* | Le portail tourne-t-il ? Le `ping` marche-t-il (étape 6) ? Le test au téléphone marche-t-il (étape 7, pare-feu) ? L'adresse et le port sont-ils justes, et HTTPS désactivé (étape 8) ? Redémarrez la pointeuse. |
 | Elle est apparue une fois, puis *Dernier contact* ne bouge plus | L'ordinateur a changé d'adresse (réservez-la, étape 6) ou s'est mis en veille (mettez la *Veille* de Windows sur *Jamais*). |
 | Les pointages arrivent mais sont sous *Pointages sans cours* | Le numéro de l'enseignant n'est pas saisi (étape 10), ou le pointage est en dehors de tout cours de l'emploi du temps. |
 | Des cours sont marqués en retard alors que l'enseignant était à l'heure | L'horloge de la pointeuse est fausse : corrigez-la (étape 2). |

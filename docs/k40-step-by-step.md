@@ -142,7 +142,9 @@ school computer at the same address.
 4. **Server Address**: the school computer's address, for example `192.168.1.10`.
 5. **Server Port**: `3000`.
 6. **Enable Proxy Server**: off.
-7. Save, then restart the scanner (switch off and on).
+7. **HTTPS** (if shown): **off**. The portal on the school computer uses plain HTTP; with HTTPS on,
+   the scans never arrive.
+8. Save, then restart the scanner (switch off and on).
 
 **No *Cloud Server Setting* menu?** ADMS is an option on the K40 Pro. Ask the seller to enable it
 or update the firmware. Until then, skip steps 8 and 9 and use the USB stick every day (see
@@ -211,7 +213,7 @@ after each upload, so upload at least once a day (for example after the last les
 
 | What you see | What to check |
 | --- | --- |
-| Scanner never appears in *Scanners* | Is the portal running? Does `ping` work (step 6)? Does the phone test work (step 7, firewall)? Is the server address/port right (step 8)? Restart the scanner. |
+| Scanner never appears in *Scanners* | Is the portal running? Does `ping` work (step 6)? Does the phone test work (step 7, firewall)? Is the server address/port right and HTTPS off (step 8)? Restart the scanner. |
 | It appeared once, then *Last contact* stops updating | The school computer changed address (reserve it, step 6) or went to sleep (set Windows *Sleep* to *Never*). |
 | Scans arrive but show under *Scans with no lesson* | The staff number is not typed for that teacher (step 10), or the scan is outside any lesson of the timetable. |
 | Lessons show late although the teacher was on time | The scanner's clock is wrong: fix it (step 2). |
