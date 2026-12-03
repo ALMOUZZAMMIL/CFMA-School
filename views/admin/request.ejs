@@ -44,7 +44,7 @@
           <select id="student_id" name="student_id"><option value=""><%= t('requests.noLinkNow') %></option>
             <% students.forEach(function (s) { %><option value="<%= s.id %>" <%= String(values.student_id) === String(s.id) ? 'selected' : '' %>><%= s.class_name %> · <%= s.full_name %> (<%= s.student_number %>)<%= s.user_id ? ' · ' + t('requests.hasLogin') : '' %></option><% }) %>
           </select></div>
-        <div><label for="relationship"><%= t('fields.relationship') %></label><input id="relationship" name="relationship" value="<%= values.relationship || '' %>" maxlength="40"></div>
+        <div><%- include('../partials/relationship-select', { id: 'relationship', value: values.relationship || '' }) %></div>
       </div>
     </fieldset>
     <button class="btn btn-primary" data-confirm="<%= t('requests.confirmApprove') %>"><%= t('requests.approve') %></button>

@@ -14,7 +14,7 @@ r.use('/admin', auth.requireRole('admin'));
 r.get('/admin/structure', (req, res) => {
   const d = db.get();
   const years = d.prepare('SELECT * FROM academic_years ORDER BY start_date DESC').all();
-  const yearId = int(req.query.year) || (res.locals.year && res.locals.year.id);
+  const yearId = int(req.query.year) || (res.locals.year && res.locals.year.id) || null;
   res.render('admin/structure', {
     title: req.t('admin.structure'), years, yearId,
     terms: d.prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(yearId),

@@ -38,6 +38,26 @@ test('with no account yet, this computer is led to create the administrator', as
   assert.strictEqual((await new Client(ctx.base).post('/first-run', { full_name: 'X Y', username: 'intruder', password: '12345678', confirm: '12345678' }, { csrf: false })).status !== 302, true);
   assert.strictEqual(ctx.db.get().prepare('SELECT COUNT(*) n FROM users').get().n, 1);
 
+  // A new school has no school year, classes or data yet: every page still opens.
+  const routesDir = path.join(__dirname, '..', 'src', 'routes');
+  const pages = new Set();
+  for (const f of fs.readdirSync(routesDir, { recursive: true }).filter((x) => x.endsWith('.js'))) {
+    for (const m of fs.readFileSync(path.join(routesDir, f), 'utf8').matchAll(/\.get\('(\/[a-z/-]*)'/g)) pages.add(m[1]);
+  }
+  assert.ok(pages.size > 20);
+  for (const p of pages) assert.ok((await c.get(p)).status < 500, `${p} opens on a new installation`);
+
+  // A new school has no parent accounts yet: the student page says so, instead of an empty list.
+  const sid = ctx.db.get().prepare("INSERT INTO students (student_number, full_name) VALUES ('S-1', 'First Pupil')").run().lastInsertRowid;
+  const stPage = await c.get(`/admin/students/${sid}`);
+  assert.strictEqual(stPage.status, 200);
+  assert.match(stPage.text, /Aucun compte parent pour l’instant/);
+  assert.doesNotMatch(stPage.text, /id="parent_id"/);
+  assert.match(stPage.text, /<option value="Mère \/ Mother">Mère<\/option>/, 'father / mother / guardian is a menu');
+  const made = await c.post(`/admin/students/${sid}/guardians`, { full_name: 'Parent One', username: 'parent.one', phone: '', language: 'en', relationship: 'Mère / Mother' });
+  assert.strictEqual(made.status, 200); // shows the new parent's password
+  assert.strictEqual(ctx.db.get().prepare('SELECT relationship FROM guardians WHERE student_id = ?').get(sid).relationship, 'Mère / Mother');
+
   // Administration > Updates
   fs.writeFileSync(path.join(tmp, 'update-status.json'), JSON.stringify({ state: 'failed', message: 'the update to 9.9.9 failed its checks and was undone', latestVersion: '9.9.9', history: [{ at: new Date().toISOString(), from: '0.1.0', to: '9.9.9', ok: false }] }));
   const upd = await c.get('/admin/updates');

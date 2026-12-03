@@ -1,0 +1,8 @@
+<%# Father / mother / guardian menu. The stored text names the link in both languages, so it reads well whatever the viewer's language. -%>
+<% var relValue = (typeof value === 'string') ? value : ''; var relOptions = [['father', 'Père / Father'], ['mother', 'Mère / Mother'], ['guardian', 'Tuteur / Guardian'], ['other', 'Autre / Other']]; var relKnown = relOptions.some(function (o) { return o[1] === relValue; }); -%>
+<label for="<%= id %>"><%= t('fields.relationship') %></label>
+<select id="<%= id %>" name="relationship">
+  <option value=""><%= t('common.choose') %></option>
+  <% relOptions.forEach(function (o) { %><option value="<%= o[1] %>"<%= o[1] === relValue ? ' selected' : '' %>><%= t('relation.' + o[0]) %></option><% }) %>
+  <% if (relValue && !relKnown) { %><option value="<%= relValue %>" selected><%= relValue %></option><% } %>
+</select>

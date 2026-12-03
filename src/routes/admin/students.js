@@ -60,7 +60,7 @@ r.get('/admin/students/:id', (req, res) => {
   const enrollments = db.get().prepare('SELECT e.*, c.name, y.name AS year_name FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN academic_years y ON y.id = c.year_id WHERE e.student_id = ? ORDER BY y.start_date DESC').all(st.id);
   const guardians = db.get().prepare('SELECT g.*, u.full_name, u.username, u.phone FROM guardians g JOIN users u ON u.id = g.parent_user_id WHERE g.student_id = ?').all(st.id);
   const parents = db.get().prepare("SELECT id, full_name, username FROM users WHERE role = 'parent' AND active = 1 ORDER BY full_name").all();
-  const classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id);
+  const classes = year ? db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id) : [];
   res.render('admin/student', { title: st.full_name, st, enrollments, guardians, parents, classes, created: null });
 });
 
@@ -80,7 +80,7 @@ r.post('/admin/students/:id/class', (req, res) => {
   const year = res.locals.year;
   const st = db.get().prepare('SELECT * FROM students WHERE id = ?').get(int(req.params.id));
   const classId = int(req.body.class_id);
-  if (!st || !db.get().prepare('SELECT 1 FROM classes WHERE id = ? AND year_id = ?').get(classId, year.id)) return auth.notFound(req, res);
+  if (!st || !year || !db.get().prepare('SELECT 1 FROM classes WHERE id = ? AND year_id = ?').get(classId, year.id)) return auth.notFound(req, res);
   const before = db.get().prepare('SELECT e.class_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND c.year_id = ?').get(st.id, year.id);
   db.get().transaction(() => {
     db.get().prepare('DELETE FROM enrollments WHERE student_id = ? AND class_id IN (SELECT id FROM classes WHERE year_id = ?)').run(st.id, year.id);
