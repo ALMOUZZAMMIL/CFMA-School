@@ -1,6 +1,6 @@
 {
   "name": "csma-school",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "productName": "CSMA School",
   "private": true,
   "description": "Bilingual (English/French) school management system: teacher hours, lesson progress, yearly plans, attendance and announcements.",
