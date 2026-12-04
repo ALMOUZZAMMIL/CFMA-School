@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { npmCommand } = require('./npm-command');
 const { execFileSync } = require('child_process');
 const tar = require('../src/updater/tar');
 
@@ -27,9 +28,8 @@ function arg(name) {
 }
 
 function npm(args, cwd) {
-  // npm is a .cmd file on Windows, which must be started through the command shell.
-  const isWin = process.platform === 'win32';
-  execFileSync(isWin ? 'npm.cmd' : 'npm', args, { cwd, stdio: 'inherit', shell: isWin });
+  const c = npmCommand(args);
+  execFileSync(c.file, c.args, { cwd, stdio: 'inherit' });
 }
 
 function walk(dir, base = dir, out = []) {
