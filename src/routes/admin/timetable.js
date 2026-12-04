@@ -30,7 +30,8 @@ r.get('/admin/timetable', (req, res) => {
   assignments.forEach((a) => { a.slots = slotStmt.all(a.id); });
   res.render('admin/timetable', {
     title: req.t('admin.timetable'), classes, groups, classId, terms, assignments,
-    teachers: d.prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND active = 1 ORDER BY full_name").all(),
+    // Every teacher, also those whose sign-in is not switched on yet (imported staff): teaching a class does not need a login.
+    teachers: d.prepare("SELECT id, full_name, active FROM users WHERE role = 'teacher' ORDER BY full_name").all(),
     subjects: d.prepare('SELECT * FROM subjects WHERE active = 1 ORDER BY name_en').all(),
   });
 });

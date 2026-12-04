@@ -107,7 +107,9 @@
   <form method="post" action="/admin/scanner/test-scan" class="form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="grid-2">
-      <div><label for="t-pin"><%= t('scanner.pin') %></label><select id="t-pin" name="pin"><% teachers.filter(function (x) { return x.scanner_pin; }).forEach(function (tc) { %><option value="<%= tc.scanner_pin %>"><%= tc.scanner_pin %> · <%= tc.full_name %></option><% }) %></select></div>
+      <% var withPin = teachers.filter(function (x) { return x.scanner_pin; }); %>
+      <% if (withPin.length) { %><div><label for="t-pin"><%= t('scanner.pin') %></label><select id="t-pin" name="pin"><% withPin.forEach(function (tc) { %><option value="<%= tc.scanner_pin %>"><%= tc.scanner_pin %> · <%= tc.full_name %></option><% }) %></select></div>
+      <% } else { %><p class="help"><%= t('scanner.noPinsYet') %> <a href="#pins"><%= t('scanner.pins') %></a></p><% } %>
       <div><label for="t-date"><%= t('common.date') %></label><input id="t-date" name="date" type="date" value="<%= today %>" required></div>
       <div><label for="t-time"><%= t('common.time') %></label><input id="t-time" name="time" type="time" required></div>
     </div>
