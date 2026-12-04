@@ -423,7 +423,9 @@ r.post('/plans/:id/import', auth.requireRole('admin', 'teacher'), (req, res) => 
   const parsed = rows.map((r0, i) => {
     const [chapter, lesson, date, hours, termName] = r0;
     const planned = normDate(date);
-    let term = termName ? terms.find((t) => t.name.toLowerCase() === termName.toLowerCase()) : null;
+    // "Trimestre 1", "Term 1" and "Trimestre 1 / Term 1" all name the same bilingual term.
+    const named = (t) => [t.name, ...t.name.split('/')].some((n) => n.trim().toLowerCase() === termName.trim().toLowerCase());
+    let term = termName ? terms.find(named) : null;
     if (termMode && !termName) term = terms.find((t) => t.id === st.termIds[0]);
     if (termMode && term && !st.termIds.includes(term.id)) errors.push(req.t('plans.importRowTermClosed', { row: i + 1, term: term.name }));
     if (!chapter || !lesson) errors.push(req.t('plans.importRowMissing', { row: i + 1 }));

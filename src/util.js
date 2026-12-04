@@ -83,7 +83,9 @@ function toCsv(headers, rows) {
 // Minimal CSV parser for plan imports (handles quotes and commas or semicolons).
 function parseCsv(text) {
   const firstLine = text.split(/\r?\n/)[0] || '';
-  const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+  // Columns copied from Excel or LibreOffice are separated by tabs; CSV files by commas or semicolons.
+  const count = (ch) => firstLine.split(ch).length - 1;
+  const delim = ['\t', ';', ','].reduce((best, ch) => (count(ch) > count(best) ? ch : best), ',');
   const rows = [];
   let row = [];
   let field = '';
