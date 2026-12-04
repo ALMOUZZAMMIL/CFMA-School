@@ -6,7 +6,7 @@ const express = require('express');
 const auth = require('../../auth');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 
 r.get('/admin', (req, res) => res.render('admin/index', { title: req.t('admin.title'), appVersion: require('../../../package.json').version }));
 

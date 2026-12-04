@@ -43,6 +43,16 @@ const MENUS = {
   bursar: [[null, ['home', 'calendar']]],
 };
 
+// Area of the portal behind each entry (see positions.js). An entry with an area shows only to
+// someone whose position opens that area; teachers keep their own entries (their classes).
+const AREA_OF = {
+  teaching: 'teaching', scanner: 'scanner', attendance: 'attendance', progress: 'plans', plans: 'plans',
+  adminTimetable: 'timetable', reports: 'reports', students: 'students', accounts: 'accounts',
+  requests: 'requests', structure: 'structure', settings: 'settings', outbox: 'announcements', audit: 'audit',
+};
+// Administration entries that a teacher or the bursar with a position gets in an extra group.
+const POSITION_EXTRA = ['scanner', 'adminTimetable', 'students', 'accounts', 'requests', 'structure', 'settings', 'audit'];
+
 // Bottom tab bar on phones (at most four entries; 'more' opens the full menu).
 const TABS = {
   teacher: ['home', 'attendance', 'progress', 'more'],
@@ -53,9 +63,9 @@ const TABS = {
 // The "+" button in the header: shortcuts to the forms each role uses most.
 const QUICK_ADD = {
   admin: [
-    { href: '/admin/students#add-student', key: 'admin.addStudent', icon: 'users' },
-    { href: '/admin/users#add-user', key: 'admin.addUser', icon: 'user' },
-    { href: '/announcements/new', key: 'announcements.new', icon: 'megaphone' },
+    { href: '/admin/students#add-student', key: 'admin.addStudent', icon: 'users', area: 'students' },
+    { href: '/admin/users#add-user', key: 'admin.addUser', icon: 'user', area: 'accounts' },
+    { href: '/announcements/new', key: 'announcements.new', icon: 'megaphone', area: 'announcements' },
   ],
   teacher: [
     { href: '/teaching', key: 'teaching.recordSession', icon: 'clock' },
@@ -77,18 +87,35 @@ function isActive(item, path) {
 // Entries only a technical manager sees (see migration 11).
 const TECHNICAL = ['updates'];
 
-function build(role, path, counts = {}, { technical = false } = {}) {
-  const groups = (MENUS[role] || []).map(([title, keys]) => ({
+function build(userOrRole, path, counts = {}) {
+  const user = typeof userOrRole === 'string' ? { role: userOrRole, is_technical: userOrRole === 'admin' ? 0 : 0 } : userOrRole;
+  const role = user.role;
+  const positions = require('./positions');
+  const technical = role === 'admin' && !!user.is_technical;
+  const allowed = (k) => {
+    if (TECHNICAL.includes(k)) return technical;
+    if (role !== 'admin' || !AREA_OF[k]) return true;
+    return positions.can(user, AREA_OF[k], 'view');
+  };
+  const menu = (MENUS[role] || []).map(([title, keys]) => [title, keys]);
+  // A teacher or bursar who holds a position: the administration pages of that position.
+  if (role !== 'admin' && positions.positionOf(user)) {
+    const own = new Set(menu.flatMap(([, keys]) => keys));
+    const extra = POSITION_EXTRA.filter((k) => !own.has(k) && positions.can(user, AREA_OF[k], 'view'));
+    if (role === 'bursar') for (const k of ['teaching', 'reports', 'announcements']) if (!own.has(k) && positions.can(user, AREA_OF[k] || k, 'view')) extra.push(k);
+    if (extra.length) menu.push(['nav.groupAdministration', extra]);
+  }
+  const groups = menu.map(([title, keys]) => ({
     title,
-    items: keys.filter((k) => technical || !TECHNICAL.includes(k)).map((k) => {
+    items: keys.filter(allowed).map((k) => {
       const it = ITEMS[k];
       return { id: k, href: it.href, key: it.key, icon: it.icon, active: isActive(it, path), count: it.count ? counts[it.count] || 0 : 0 };
     }),
-  }));
+  })).filter((g) => g.items.length);
   const all = groups.flatMap((g) => g.items);
   const tabs = (TABS[role] || []).map((k) => (k === 'more' ? { id: 'more', href: '#menu', key: 'nav.more', icon: 'menu', active: false, count: 0 } : all.find((i) => i.id === k)));
-  const bell = BELL[role] ? { ...BELL[role], count: counts[BELL[role].count] || 0 } : null;
-  return { groups, tabs, quickAdd: QUICK_ADD[role] || [], bell };
+  const bell = BELL[role] && (role !== 'admin' || positions.can(user, 'requests', 'full')) ? { ...BELL[role], count: counts[BELL[role].count] || 0 } : null;
+  return { groups, tabs, quickAdd: (QUICK_ADD[role] || []).filter((q) => !q.area || positions.can(user, q.area, 'full')), bell };
 }
 
-module.exports = { build, ITEMS, MENUS, TABS, QUICK_ADD, BELL };
+module.exports = { build, ITEMS, MENUS, TABS, QUICK_ADD, BELL, AREA_OF };

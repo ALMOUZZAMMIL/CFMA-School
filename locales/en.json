@@ -88,7 +88,8 @@
     "quickAdd": "Add",
     "scanner": "Fingerprint scanner",
     "myScans": "My scans",
-    "calendar": "School calendar"
+    "calendar": "School calendar",
+    "groupAdministration": "Administration"
   },
   "roles": {
     "admin": "Administrator",
@@ -1410,5 +1411,28 @@
     "mother": "Mother",
     "guardian": "Guardian",
     "other": "Other"
+  },
+  "positions": {
+    "title": "Position",
+    "p": {
+      "principal": "Principal",
+      "vice_principal": "Vice-principal",
+      "studies_director": "Director of studies",
+      "works_head": "Head of industrial works",
+      "daf": "Director of administration and finance",
+      "discipline": "Discipline master",
+      "secretary": "Secretary"
+    },
+    "none": "No position",
+    "noneAdmin": "No position set: full administrator rights, like the Principal",
+    "noPosition": "No position",
+    "section": "Section",
+    "wholeSchool": "Whole school",
+    "sectionHelp": "Needed for a Vice-principal or a Head of industrial works: they see and decide only for this section.",
+    "help": "The position decides which pages this person can open and change. A teacher keeps their own classes. The change applies at once: the person signs in again. There is only one Principal: giving the position to someone else takes it from the previous holder.",
+    "save": "Save position",
+    "saved": "Position saved.",
+    "sectionRequired": "Choose the section for this position.",
+    "notOwn": "Nobody changes their own position: ask the technical manager or the Principal."
   }
 }

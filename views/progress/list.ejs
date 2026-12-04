@@ -1,13 +1,13 @@
 <%- include('../partials/head') %>
 <div class="page-head"><h1><%= t('progress.title') %></h1>
   <div class="actions no-print">
-    <% if (user.role === 'admin') { %><a class="btn btn-primary" href="/progress/now"><%= t('progress.nowLink') %></a><% } %>
+    <% if (can('plans')) { %><a class="btn btn-primary" href="/progress/now"><%= t('progress.nowLink') %></a><% } %>
     <button class="btn" data-print><%= t('common.print') %></button>
   </div>
 </div>
 <form method="get" class="filters no-print">
   <label><%= t('progress.asOf') %> <input type="date" name="date" value="<%= asOf %>"></label>
-  <% if (user.role === 'admin') { %>
+  <% if (can('plans')) { %>
   <label><%= t('common.class') %><select name="class"><option value=""><%= t('common.all') %></option><% classes.forEach(function (c) { %><option value="<%= c.id %>" <%= String(c.id) === q.class ? 'selected' : '' %>><%= c.name %></option><% }) %></select></label>
   <label><%= t('common.teacher') %><select name="teacher"><option value=""><%= t('common.allTeachers') %></option><% teachers.forEach(function (x) { %><option value="<%= x.id %>" <%= String(x.id) === q.teacher ? 'selected' : '' %>><%= x.full_name %></option><% }) %></select></label>
   <% } %>
@@ -49,11 +49,11 @@
 
 <% if (!rows.length) { %><div class="empty"><p><%= total ? t('progress.noneInState') : t('progress.noAssignments') %></p></div><% } else { %>
 <div class="table-wrap"><table class="tracker">
-  <thead><tr><th><%= t('common.class') %></th><th><%= t('common.subject') %></th><% if (user.role === 'admin') { %><th><%= t('common.teacher') %></th><% } %><th><%= t('progress.status') %></th><th><%= t('progress.shouldBeOn') %></th><th><%= t('progress.reached') %></th><th><%= t('progress.actual') %></th><th class="no-print"></th></tr></thead>
+  <thead><tr><th><%= t('common.class') %></th><th><%= t('common.subject') %></th><% if (can('plans')) { %><th><%= t('common.teacher') %></th><% } %><th><%= t('progress.status') %></th><th><%= t('progress.shouldBeOn') %></th><th><%= t('progress.reached') %></th><th><%= t('progress.actual') %></th><th class="no-print"></th></tr></thead>
   <tbody>
   <% rows.forEach(function (r) { var p = r.p; %>
     <tr class="st-<%= r.status %>">
-      <td><%= r.a.class_name %></td><td><%= ln(r.a, 'subject') %></td><% if (user.role === 'admin') { %><td><%= r.a.teacher_name %></td><% } %>
+      <td><%= r.a.class_name %></td><td><%= ln(r.a, 'subject') %></td><% if (can('plans')) { %><td><%= r.a.teacher_name %></td><% } %>
       <td><%- include('../partials/curriculum-status', { status: r.status, p: p }) %></td>
       <% if (!p.plan || !p.total) { %>
         <td colspan="3" class="small muted"><%= t('progress.noPlanHelp') %></td>

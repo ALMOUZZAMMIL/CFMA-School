@@ -88,7 +88,8 @@
     "quickAdd": "Ajouter",
     "scanner": "Pointeuse",
     "myScans": "Mes pointages",
-    "calendar": "Calendrier scolaire"
+    "calendar": "Calendrier scolaire",
+    "groupAdministration": "Administration"
   },
   "roles": {
     "admin": "Administrateur",
@@ -1410,5 +1411,28 @@
     "mother": "Mère",
     "guardian": "Tuteur / tutrice",
     "other": "Autre"
+  },
+  "positions": {
+    "title": "Poste",
+    "p": {
+      "principal": "Principal / Proviseur",
+      "vice_principal": "Vice-principal / Censeur",
+      "studies_director": "Directeur des études",
+      "works_head": "Chef de travaux industriels",
+      "daf": "Directrice administrative et financière",
+      "discipline": "Surveillant général",
+      "secretary": "Secrétaire"
+    },
+    "none": "Aucun poste",
+    "noneAdmin": "Aucun poste : droits complets d’administrateur, comme le Principal",
+    "noPosition": "Aucun poste",
+    "section": "Section",
+    "wholeSchool": "Tout l’établissement",
+    "sectionHelp": "Nécessaire pour un Vice-principal ou un Chef de travaux : il voit et décide seulement pour cette section.",
+    "help": "Le poste décide quelles pages cette personne peut ouvrir et modifier. Un enseignant garde ses propres classes. Le changement s’applique tout de suite : la personne se reconnecte. Il n’y a qu’un Principal : donner le poste à quelqu’un d’autre le retire au précédent.",
+    "save": "Enregistrer le poste",
+    "saved": "Poste enregistré.",
+    "sectionRequired": "Choisissez la section de ce poste.",
+    "notOwn": "Personne ne modifie son propre poste : demandez au responsable technique ou au Principal."
   }
 }

@@ -10,11 +10,12 @@ const auth = require('../../auth');
 const config = require('../../config');
 const scanner = require('../../scanner');
 const sync = require('../../scanner-sync');
+const positions = require('../../positions');
 const { int, str, isDate, isTime } = require('../../util');
 const { back } = require('./shared');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 
 const PIN = /^[0-9]{1,9}$/;
 const IP = /^[0-9a-fA-F:.]{3,45}$/;
@@ -187,20 +188,23 @@ r.get('/admin/scanner/board', (req, res) => {
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
   if (date <= res.locals.today) scanner.recomputeDate(date);
   const d = db.get();
-  const rows = scanner.board(date);
-  const corrections = d.prepare(`SELECT sc.*, u.full_name, ts.start_time, ts.end_time, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr
+  // A Vice-principal or Head of industrial works: the lessons of their section only.
+  const inSection = (x) => positions.sectionAllows(req.user, x.section_id);
+  const rows = scanner.board(date).filter(inSection);
+  const corrections = d.prepare(`SELECT sc.*, u.full_name, ts.start_time, ts.end_time, c.section_id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr
     FROM scan_corrections sc JOIN users u ON u.id = sc.user_id JOIN timetable_slots ts ON ts.id = sc.slot_id
     JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id
-    WHERE sc.status = 'pending' ORDER BY sc.date, ts.start_time`).all();
-  const review = d.prepare(`SELECT sl.*, u.full_name, ts.start_time, ts.end_time, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr
+    WHERE sc.status = 'pending' ORDER BY sc.date, ts.start_time`).all().filter(inSection);
+  const review = d.prepare(`SELECT sl.*, u.full_name, ts.start_time, ts.end_time, c.section_id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr
     FROM scan_lessons sl JOIN users u ON u.id = sl.user_id JOIN timetable_slots ts ON ts.id = sl.slot_id
     JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id
-    WHERE sl.decision = 'auto' AND sl.state IN ('review','unconfirmed') AND sl.date <= ? ORDER BY sl.date DESC, ts.start_time LIMIT 100`).all(res.locals.today);
+    WHERE sl.decision = 'auto' AND sl.state IN ('review','unconfirmed') AND sl.date <= ? ORDER BY sl.date DESC, ts.start_time LIMIT 100`).all(res.locals.today).filter(inSection);
   const devices = d.prepare("SELECT * FROM scan_devices WHERE status != 'disabled' ORDER BY name").all();
   const counts = {};
   for (const row of rows) counts[row.state] = (counts[row.state] || 0) + 1;
   res.render('admin/scan-board', {
-    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), office: scanner.officeDay(date), devices, scansArriving: scanner.scansArriving(),
+    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: positions.sectionLimit(req.user) === null ? scanner.unmatched(date) : [],
+    office: positions.can(req.user, 'office') ? scanner.officeDay(date) : [], devices, scansArriving: scanner.scansArriving(),
     rules: scanner.rules(),
   });
 });
@@ -224,9 +228,10 @@ r.get('/admin/scanner/calendar', (req, res) => {
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
   if (date <= res.locals.today) scanner.recomputeDate(date);
   const year = res.locals.year;
-  const classes = year ? db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id) : [];
+  const mine = year ? positions.sectionClassIds(req.user, year.id) : null;
+  const classes = (year ? db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id) : []).filter((c) => !mine || mine.has(c.id));
   const classId = int(req.query.class);
-  const all = scanner.board(date);
+  const all = scanner.board(date).filter((x) => positions.sectionAllows(req.user, x.section_id));
   const rows = classId ? all.filter((x) => x.class_id === classId) : all;
   const toMin = scanner.toMin;
   const starts = rows.map((x) => toMin(x.start_time));
@@ -262,6 +267,7 @@ r.post('/admin/scanner/lessons/decide', (req, res) => {
   const decision = str(req.body.decision, 10);
   const reason = str(req.body.reason, 500);
   const slot = slotId && scanner.slotById(slotId);
+  if (slot && !positions.sectionAllows(req.user, (db.get().prepare('SELECT section_id FROM classes WHERE id = ?').get(slot.class_id) || {}).section_id)) return auth.notFound(req, res);
   if (!slot || !isDate(date) || date > res.locals.today || !['approved', 'rejected'].includes(decision)) return back(res, boardUrl(date), 'error', 'validation.checkFields');
   if (!reason) return back(res, boardUrl(date), 'error', 'scanner.reasonRequired');
   scanner.decide({ slotId, date, decision, reason, adminId: req.user.id });
@@ -282,7 +288,8 @@ r.post('/admin/scanner/scans/:id/dismiss', (req, res) => {
 r.post('/admin/scanner/corrections/:id', (req, res) => {
   const d = db.get();
   const c = d.prepare('SELECT * FROM scan_corrections WHERE id = ?').get(int(req.params.id));
-  if (!c) return auth.notFound(req, res);
+  const cSlot = c && scanner.slotById(c.slot_id);
+  if (!c || (cSlot && !positions.sectionAllows(req.user, (d.prepare('SELECT section_id FROM classes WHERE id = ?').get(cSlot.class_id) || {}).section_id))) return auth.notFound(req, res);
   const url = boardUrl(c.date);
   if (c.status !== 'pending') return back(res, url, 'info', 'scanner.alreadyHandled');
   const decision = str(req.body.decision, 10);

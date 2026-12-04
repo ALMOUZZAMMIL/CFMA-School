@@ -27,7 +27,7 @@
     </li>
   <% }) %>
   </ol>
-  <div class="sticky-actions"><button class="btn btn-primary btn-block"><%= taken ? t('attendance.saveChanges') : t('attendance.save') %></button></div>
+  <% if (canEdit) { %><div class="sticky-actions"><button class="btn btn-primary btn-block"><%= taken ? t('attendance.saveChanges') : t('attendance.save') %></button></div><% } %>
 </form>
 <% } %>
 <%- include('../partials/foot') %>

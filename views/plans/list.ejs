@@ -1,9 +1,9 @@
 <%- include('../partials/head') %>
 <div class="page-head"><h1><%= t('plans.title') %></h1></div>
 <p class="help"><%= t('plans.intro') %></p>
-<% if (user.role === 'admin' && pendingRequests) { %>
+<% if (can('plans', 'approve') && pendingRequests) { %>
 <p class="notice"><span aria-hidden="true">◷</span> <%= t('plans.req.waiting', { n: pendingRequests }) %> <a class="btn btn-primary btn-small" href="/plans/requests"><%= t('plans.req.review') %></a></p>
-<% } else if (user.role === 'admin') { %><p><a href="/plans/requests"><%= t('plans.requestsTitle') %></a></p><% } %>
+<% } else if (can('plans', 'approve')) { %><p><a href="/plans/requests"><%= t('plans.requestsTitle') %></a></p><% } %>
 <% if (user.role === 'teacher' && windowsLimited) { %>
   <% if (openTerms.length) { %><p class="notice notice-ok">✎ <%= t('plans.win.openUntil', { terms: openTerms.map(function (x) { return x.name; }).join(', '), date: fmt.date(openTerms[0].plan_window_end) }) %></p>
   <% } else { %><p class="notice"><%= t('plans.win.closedList') %></p><% } %>
@@ -52,7 +52,7 @@
 </section>
 <% }) %>
 <% } %>
-<% if (user.role === 'admin') { %>
+<% if (can('plans', 'approve')) { %>
 <section class="card" id="windows">
   <h2><%= t('plans.win.title') %></h2>
   <p class="help"><%= t('plans.win.help') %></p>
@@ -71,7 +71,7 @@
   </form>
 </section>
 <% } %>
-<% if (user.role === 'admin') { %>
+<% if (can('plans', 'approve')) { %>
 <section class="card" id="new">
   <h2><%= t('plans.new') %></h2>
   <%- include('../partials/errors', { errors }) %>

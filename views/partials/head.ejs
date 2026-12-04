@@ -32,7 +32,7 @@
     </div>
     <div class="sb-foot">
       <span class="avatar" aria-hidden="true"><%= initials %></span>
-      <span class="sb-me"><strong><%= user.full_name %></strong><small><%= t('roles.' + user.role) %></small></span>
+      <span class="sb-me"><strong><%= user.full_name %></strong><small><%= myTitle %></small></span>
     </div>
   </nav>
   <a class="sb-backdrop" href="#" tabindex="-1" aria-hidden="true"></a>
@@ -68,9 +68,9 @@
   <% } %>
   <% if (user) { %>
   <details class="dropdown account">
-    <summary class="user-chip" aria-label="<%= t('nav.account') %>"><span class="avatar" aria-hidden="true"><%= initials %></span><span class="user-chip-name"><%= user.full_name %><small><%= t('roles.' + user.role) %></small></span><%- include('icon', { name: 'chevron-down', cls: 'ico-sm' }) %></summary>
+    <summary class="user-chip" aria-label="<%= t('nav.account') %>"><span class="avatar" aria-hidden="true"><%= initials %></span><span class="user-chip-name"><%= user.full_name %><small><%= myTitle %></small></span><%- include('icon', { name: 'chevron-down', cls: 'ico-sm' }) %></summary>
     <div class="dropdown-menu">
-      <p class="account-who"><strong><%= user.full_name %></strong><small><%= t('roles.' + user.role) %></small></p>
+      <p class="account-who"><strong><%= user.full_name %></strong><small><%= myTitle %></small></p>
       <a href="/account/password"><%- include('icon', { name: 'key', cls: 'ico-sm' }) %><%= t('auth.changePassword') %></a>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%- include('icon', { name: 'logout', cls: 'ico-sm' }) %><%= t('auth.logout') %></button></form>
     </div>

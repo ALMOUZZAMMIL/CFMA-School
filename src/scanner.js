@@ -156,7 +156,7 @@ function matchPeriods({ slots, scans, nowMin, rules: r }) {
 
 function slotsFor(teacherId, date) {
   if (db.get().prepare('SELECT 1 FROM closures WHERE ? BETWEEN start_date AND end_date').get(date)) return [];
-  return db.get().prepare(`SELECT ts.id, ts.start_time, ts.end_time, ts.assignment_id, ts.room, ta.teacher_id, ta.class_id, c.name AS class_name,
+  return db.get().prepare(`SELECT ts.id, ts.start_time, ts.end_time, ts.assignment_id, ts.room, ta.teacher_id, ta.class_id, c.section_id, c.name AS class_name,
       s.name_en AS subject_en, s.name_fr AS subject_fr
     FROM timetable_slots ts JOIN terms t ON t.id = ts.term_id JOIN teaching_assignments ta ON ta.id = ts.assignment_id
     JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id
@@ -424,7 +424,7 @@ function setPin(userId, pin) {
 /* ---------- Admin decisions ---------- */
 
 function slotById(id) {
-  return db.get().prepare('SELECT ts.*, ta.teacher_id FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ts.id = ?').get(id);
+  return db.get().prepare('SELECT ts.*, ta.teacher_id, ta.class_id FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ts.id = ?').get(id);
 }
 
 // approve: the lesson counts as taught. reject: it is recorded as missed.

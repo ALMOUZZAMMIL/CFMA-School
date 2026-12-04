@@ -1,5 +1,5 @@
 <nav class="tabs" aria-label="<%= t('nav.scanner') %>">
-  <% [['/admin/scanner/calendar', 'scanner.calendarTitle'], ['/admin/scanner/board', 'scanner.boardTab'], ['/admin/scanner/office', 'scanner.officeTab'], ['/admin/scanner', 'scanner.setupTitle']].forEach(function (x) { %>
+  <% [['/admin/scanner/calendar', 'scanner.calendarTitle', 'scanner'], ['/admin/scanner/board', 'scanner.boardTab', 'scanner'], ['/admin/scanner/office', 'scanner.officeTab', 'office'], ['/admin/scanner', 'scanner.setupTitle', 'scannerSetup']].filter(function (x) { return can(x[2]); }).forEach(function (x) { %>
   <a href="<%= x[0] %>" class="<%= path === x[0] ? 'active' : '' %>" <%- path === x[0] ? 'aria-current="page"' : '' %>><%= t(x[1]) %></a>
   <% }) %>
 </nav>

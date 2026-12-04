@@ -9,7 +9,7 @@ const { int, str, isTime, minutesBetween } = require('../../util');
 const { back } = require('./shared');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 /* ---------- Teaching assignments and timetable ---------- */
 
 r.get('/admin/timetable', (req, res) => {

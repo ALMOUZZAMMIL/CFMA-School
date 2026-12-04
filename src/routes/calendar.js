@@ -46,14 +46,14 @@ r.get('/calendar', auth.requireLogin, (req, res) => {
    Exam periods are calendar events of category 'evaluation'. For each one the administration
    says whether lessons stop during it: if they do, those days are skipped when lesson dates are
    worked out and are not counted when measuring how far behind a class is. */
-r.get('/calendar/exams', auth.requireRole('admin'), (req, res) => {
+r.get('/calendar/exams', auth.requireArea('calendar', 'full'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/calendar');
   const exams = db.get().prepare("SELECT * FROM school_events WHERE year_id = ? AND category = 'evaluation' ORDER BY start_date, end_date").all(year.id);
   res.render('exams', { title: req.t('exams.title'), exams, today: res.locals.today });
 });
 
-r.post('/calendar/exams', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/exams', auth.requireArea('calendar', 'full'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/calendar');
   const v = {
@@ -75,7 +75,7 @@ function loadExam(id) {
   return db.get().prepare("SELECT * FROM school_events WHERE id = ? AND category = 'evaluation'").get(id);
 }
 
-r.post('/calendar/exams/:id/pause', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/exams/:id/pause', auth.requireArea('calendar', 'full'), (req, res) => {
   const e = loadExam(int(req.params.id));
   if (!e) return auth.notFound(req, res);
   const pauses = req.body.pauses_lessons === '1' ? 1 : 0;
@@ -85,7 +85,7 @@ r.post('/calendar/exams/:id/pause', auth.requireRole('admin'), (req, res) => {
   res.redirect('/calendar/exams');
 });
 
-r.post('/calendar/exams/:id/delete', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/exams/:id/delete', auth.requireArea('calendar', 'full'), (req, res) => {
   const e = loadExam(int(req.params.id));
   if (!e) return auth.notFound(req, res);
   if (e.source !== 'admin') { res.flash('error', 'exams.importedNoDelete'); return res.redirect('/calendar/exams'); }
@@ -114,13 +114,13 @@ function eventValues(body) {
 const eventCats = CATEGORIES.filter((c) => c !== 'holiday');
 const formEvent = (res, req, ev, extra = {}) => res.render('calendar-event', { title: req.t(ev.id ? 'calendar.editEvent' : 'calendar.addEvent'), ev, cats: eventCats, holiday: false, ...extra });
 
-r.get('/calendar/events/new', auth.requireRole('admin'), (req, res) => {
+r.get('/calendar/events/new', auth.requireArea('calendar', 'full'), (req, res) => {
   if (!res.locals.year) return res.redirect('/calendar');
   if (req.query.type === 'holiday') return res.render('calendar-event', { title: req.t('calendar.addHoliday'), ev: {}, cats: eventCats, holiday: true });
   formEvent(res, req, { category: eventCats.includes(req.query.type) ? req.query.type : 'other' });
 });
 
-r.post('/calendar/events', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/events', auth.requireArea('calendar', 'full'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/calendar');
   const v = eventValues(req.body);
@@ -135,13 +135,13 @@ r.post('/calendar/events', auth.requireRole('admin'), (req, res) => {
 function loadEvent(id) { return db.get().prepare('SELECT * FROM school_events WHERE id = ?').get(id); }
 const importKey = (e) => `${e.start_date}|${e.end_date}|${e.title_fr}`;
 
-r.get('/calendar/events/:id', auth.requireRole('admin'), (req, res) => {
+r.get('/calendar/events/:id', auth.requireArea('calendar', 'full'), (req, res) => {
   const ev = loadEvent(int(req.params.id));
   if (!ev) return auth.notFound(req, res);
   formEvent(res, req, ev);
 });
 
-r.post('/calendar/events/:id', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/events/:id', auth.requireArea('calendar', 'full'), (req, res) => {
   const ev = loadEvent(int(req.params.id));
   if (!ev) return auth.notFound(req, res);
   const v = eventValues(req.body);
@@ -157,7 +157,7 @@ r.post('/calendar/events/:id', auth.requireRole('admin'), (req, res) => {
   res.redirect(`/calendar#ev-${ev.id}`);
 });
 
-r.post('/calendar/events/:id/delete', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/events/:id/delete', auth.requireArea('calendar', 'full'), (req, res) => {
   const ev = loadEvent(int(req.params.id));
   if (!ev) return auth.notFound(req, res);
   db.get().transaction(() => {
@@ -183,7 +183,7 @@ function loadHoliday(id) {
   return c;
 }
 
-r.post('/calendar/holidays', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/holidays', auth.requireArea('calendar', 'full'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/calendar');
   const v = holidayValues(req.body);
@@ -194,13 +194,13 @@ r.post('/calendar/holidays', auth.requireRole('admin'), (req, res) => {
   res.redirect(`/calendar#ev-c${info.lastInsertRowid}`);
 });
 
-r.get('/calendar/holidays/:id', auth.requireRole('admin'), (req, res) => {
+r.get('/calendar/holidays/:id', auth.requireArea('calendar', 'full'), (req, res) => {
   const c = loadHoliday(int(req.params.id));
   if (!c) return auth.notFound(req, res);
   res.render('calendar-event', { title: req.t('calendar.editHoliday'), ev: c, cats: eventCats, holiday: true });
 });
 
-r.post('/calendar/holidays/:id', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/holidays/:id', auth.requireArea('calendar', 'full'), (req, res) => {
   const c = loadHoliday(int(req.params.id));
   if (!c) return auth.notFound(req, res);
   const v = holidayValues(req.body);
@@ -214,7 +214,7 @@ r.post('/calendar/holidays/:id', auth.requireRole('admin'), (req, res) => {
   res.redirect(`/calendar#ev-c${c.id}`);
 });
 
-r.post('/calendar/holidays/:id/delete', auth.requireRole('admin'), (req, res) => {
+r.post('/calendar/holidays/:id/delete', auth.requireArea('calendar', 'full'), (req, res) => {
   const c = loadHoliday(int(req.params.id));
   if (!c) return auth.notFound(req, res);
   db.get().transaction(() => {

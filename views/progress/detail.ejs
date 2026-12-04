@@ -2,7 +2,7 @@
 <div class="page-head"><h1><%= a.class_name %> · <%= ln(a, 'subject') %></h1><button class="btn no-print" data-print><%= t('common.print') %></button></div>
 <p class="muted"><%= a.teacher_name %></p>
 <% if (!p.plan) { %>
-  <div class="empty card"><p><%= t('progress.noPlanLong') %></p><% if (user.role === 'admin') { %><a class="btn btn-primary" href="/plans"><%= t('plans.title') %></a><% } %></div>
+  <div class="empty card"><p><%= t('progress.noPlanLong') %></p><% if (can('plans', 'approve')) { %><a class="btn btn-primary" href="/plans"><%= t('plans.title') %></a><% } %></div>
 <% } else { %>
 <section class="stats">
   <div class="stat"><span class="stat-num"><%= p.completed %>/<%= p.total %></span><span class="stat-label"><%= t('progress.lessonsDone') %></span></div>

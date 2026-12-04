@@ -40,7 +40,7 @@
       <% } else { %>
         <tr><td class="tt-time"><%= r.start %><span>–<%= r.end %></span></td>
         <% grid.days.forEach(function (d) { var c = r.cells[d]; if (!c || c.covered) return; %>
-          <% var clash = user.role === 'admin' && c.slots.some(function (s) { return s.subject_id !== c.slots[0].subject_id; }); %>
+          <% var clash = can('timetable') && c.slots.some(function (s) { return s.subject_id !== c.slots[0].subject_id; }); %>
           <td<% if (c.span > 1) { %> rowspan="<%= c.span %>"<% } %> class="<%= c.slots.length ? 'tt-lesson tt-c' + (c.slots[0].subject_id % 8) : 'tt-free' %><%= clash ? ' tt-clash' : '' %>"<% if (clash) { %> title="<%= t('timetable.clash') %>"<% } %>>
             <% if (clash) { %><span class="tt-clash-note"><%= t('timetable.clash') %></span><% } %>
             <% c.slots.forEach(function (s, i) { if (i && c.slots[i - 1].subject_id === s.subject_id && c.slots[i - 1].teacher_name === s.teacher_name) { %><span class="tt-extra"><%= s.class_name %></span><% return; } %>
@@ -63,9 +63,9 @@
   <section class="card day">
     <h2><%= t('days.' + d) %></h2>
     <div class="table-wrap"><table>
-      <thead><tr><th><%= t('common.time') %></th><th><%= t('common.subject') %></th><th><%= t('common.class') %></th><th><%= t('common.teacher') %></th><th><%= t('common.room') %></th><% if (user.role === 'admin' || user.role === 'teacher') { %><th><%= t('timetable.currentLesson') %></th><% } %></tr></thead>
+      <thead><tr><th><%= t('common.time') %></th><th><%= t('common.subject') %></th><th><%= t('common.class') %></th><th><%= t('common.teacher') %></th><th><%= t('common.room') %></th><% if (can('timetable') || user.role === 'teacher') { %><th><%= t('timetable.currentLesson') %></th><% } %></tr></thead>
       <tbody><% day.forEach(function (s) { %><tr><td><%= s.start_time %>–<%= s.end_time %></td><td><%= ln(s, 'subject') %></td><td><%= s.class_name %></td><td><%= s.teacher_name %></td><td><%= s.room || '—' %></td>
-        <% if (user.role === 'admin' || user.role === 'teacher') { %><td class="small"><% if (s.track && s.track.p.plan) { %><%= s.track.p.shouldBeOn ? s.track.p.shouldBeOn.title : t('progress.allDone') %><% if (s.track.p.actualLesson) { %><br><span class="muted">✓ <%= s.track.p.actualLesson.title %></span><% } %> <%- include('partials/curriculum-status', { status: s.track.status, p: s.track.p }) %><% } else { %>—<% } %></td><% } %></tr><% }) %></tbody>
+        <% if (can('timetable') || user.role === 'teacher') { %><td class="small"><% if (s.track && s.track.p.plan) { %><%= s.track.p.shouldBeOn ? s.track.p.shouldBeOn.title : t('progress.allDone') %><% if (s.track.p.actualLesson) { %><br><span class="muted">✓ <%= s.track.p.actualLesson.title %></span><% } %> <%- include('partials/curriculum-status', { status: s.track.status, p: s.track.p }) %><% } else { %>—<% } %></td><% } %></tr><% }) %></tbody>
     </table></div>
   </section>
   <% }) %>

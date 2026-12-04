@@ -3,13 +3,14 @@
 const express = require('express');
 const db = require('../db');
 const auth = require('../auth');
+const positions = require('../positions');
 const { visibleAnnouncements } = require('./home');
 const { Validator, int, str } = require('../util');
 
 const r = express.Router();
 // Router-level guard (defence in depth): every path below also checks its role itself.
-r.post(['/announcements', '/announcements/*'], auth.requireRole('admin'));
-r.get(['/announcements/manage', '/announcements/new', '/announcements/:id/edit'], auth.requireRole('admin'));
+r.post(['/announcements', '/announcements/*'], auth.requireArea('announcements', 'full'));
+r.get(['/announcements/manage', '/announcements/new', '/announcements/:id/edit'], auth.requireArea('announcements', 'full'));
 const CATEGORIES = ['notice', 'exam', 'meeting', 'event', 'deadline'];
 const AUDIENCES = ['teacher', 'student', 'parent'];
 
@@ -34,11 +35,11 @@ function utcToLocal(ts, timezone) {
 }
 
 r.get('/announcements', (req, res) => {
-  if (req.user.role === 'bursar') return auth.forbidden(req, res);
+  if (req.user.role === 'bursar' && !positions.can(req.user, 'announcements')) return auth.forbidden(req, res);
   res.render('announcements/list', { title: req.t('announcements.title'), rows: visibleAnnouncements(req.user, 100) });
 });
 
-r.get('/announcements/manage', auth.requireRole('admin'), (req, res) => {
+r.get('/announcements/manage', auth.requireArea('announcements', 'full'), (req, res) => {
   const rows = db.get().prepare(`SELECT a.*, c.name AS class_name, u.full_name AS author FROM announcements a LEFT JOIN classes c ON c.id = a.class_id
     JOIN users u ON u.id = a.created_by ORDER BY a.created_at DESC LIMIT 300`).all();
   res.render('announcements/manage', { title: req.t('announcements.manageTitle'), rows });
@@ -50,7 +51,7 @@ function form(req, res, { a, errors = [], status = 200 }) {
   res.status(status).render('announcements/form', { title: req.t('announcements.formTitle'), a, errors, classes, categories: CATEGORIES, audiences: AUDIENCES });
 }
 
-r.get('/announcements/new', auth.requireRole('admin'), (req, res) => {
+r.get('/announcements/new', auth.requireArea('announcements', 'full'), (req, res) => {
   const tz = res.locals.settings.timezone;
   form(req, res, { a: { category: 'notice', audience: 'teacher,student,parent', publish_local: utcToLocal(new Date().toISOString().replace('T', ' ').slice(0, 19), tz), status: 'draft' } });
 });
@@ -85,7 +86,7 @@ function readForm(req, res) {
 
 const COLS = ['category', 'title_en', 'body_en', 'title_fr', 'body_fr', 'audience', 'class_id', 'publish_at', 'expires_at', 'status'];
 
-r.post('/announcements', auth.requireRole('admin'), (req, res) => {
+r.post('/announcements', auth.requireArea('announcements', 'full'), (req, res) => {
   const { a, v } = readForm(req, res);
   if (!v.ok) return form(req, res, { a, errors: v.errors, status: 400 });
   const info = db.get().prepare(`INSERT INTO announcements (${COLS.join(',')}, created_by) VALUES (${COLS.map((c) => '@' + c).join(',')}, @uid)`).run({ ...a, uid: req.user.id });
@@ -94,14 +95,14 @@ r.post('/announcements', auth.requireRole('admin'), (req, res) => {
   res.redirect('/announcements/manage');
 });
 
-r.get('/announcements/:id/edit', auth.requireRole('admin'), (req, res) => {
+r.get('/announcements/:id/edit', auth.requireArea('announcements', 'full'), (req, res) => {
   const a = db.get().prepare('SELECT * FROM announcements WHERE id = ?').get(int(req.params.id));
   if (!a) return auth.notFound(req, res);
   const tz = res.locals.settings.timezone;
   form(req, res, { a: { ...a, publish_local: utcToLocal(a.publish_at, tz), expires_local: utcToLocal(a.expires_at, tz) } });
 });
 
-r.post('/announcements/:id', auth.requireRole('admin'), (req, res) => {
+r.post('/announcements/:id', auth.requireArea('announcements', 'full'), (req, res) => {
   const before = db.get().prepare('SELECT * FROM announcements WHERE id = ?').get(int(req.params.id));
   if (!before) return auth.notFound(req, res);
   const { a, v } = readForm(req, res);
@@ -112,7 +113,7 @@ r.post('/announcements/:id', auth.requireRole('admin'), (req, res) => {
   res.redirect('/announcements/manage');
 });
 
-r.post('/announcements/:id/archive', auth.requireRole('admin'), (req, res) => {
+r.post('/announcements/:id/archive', auth.requireArea('announcements', 'full'), (req, res) => {
   const a = db.get().prepare('SELECT * FROM announcements WHERE id = ?').get(int(req.params.id));
   if (!a) return auth.notFound(req, res);
   db.get().prepare("UPDATE announcements SET status = 'archived', updated_at = datetime('now') WHERE id = ?").run(a.id);
@@ -122,7 +123,7 @@ r.post('/announcements/:id/archive', auth.requireRole('admin'), (req, res) => {
 });
 
 // Prepares SMS text for parents of the targeted classes. It is NOT sent: no provider is connected.
-r.post('/announcements/:id/prepare-sms', auth.requireRole('admin'), (req, res) => {
+r.post('/announcements/:id/prepare-sms', auth.requireArea('announcements', 'full'), (req, res) => {
   const a = db.get().prepare('SELECT * FROM announcements WHERE id = ?').get(int(req.params.id));
   if (!a || a.status !== 'published' || !a.audience.split(',').includes('parent')) return auth.notFound(req, res);
   const year = res.locals.year;
@@ -142,7 +143,7 @@ r.post('/announcements/:id/prepare-sms', auth.requireRole('admin'), (req, res) =
 
 r.get('/announcements/:id', (req, res) => {
   const id = int(req.params.id);
-  const a = req.user.role === 'admin'
+  const a = positions.can(req.user, 'announcements', 'full')
     ? db.get().prepare('SELECT a.*, c.name AS class_name FROM announcements a LEFT JOIN classes c ON c.id = a.class_id WHERE a.id = ?').get(id)
     : visibleAnnouncements(req.user, 1000).find((x) => x.id === id);
   if (!a) return auth.notFound(req, res);

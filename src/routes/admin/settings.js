@@ -9,7 +9,7 @@ const { str } = require('../../util');
 const { back, EMAIL } = require('./shared');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 /* ---------- Settings ---------- */
 
 const SETTING_RULES = {
