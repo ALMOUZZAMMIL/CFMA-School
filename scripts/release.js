@@ -20,17 +20,18 @@
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
+const { npmCommand } = require('./npm-command');
 const { execFileSync, spawnSync } = require('child_process');
 const version = require('../src/updater/version');
 
 const ROOT = path.join(__dirname, '..');
-const isWin = process.platform === 'win32';
 
 function fail(msg) { console.error(`\nStopped: ${msg}\nNothing was published.`); process.exit(1); }
 function git(...args) { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim(); }
 function step(msg) { console.log(`\n» ${msg}`); }
 function npmRun(script) {
-  const r = spawnSync(isWin ? 'npm.cmd' : 'npm', ['run', script], { cwd: ROOT, stdio: 'inherit', shell: isWin });
+  const c = npmCommand(['run', script]);
+  const r = spawnSync(c.file, c.args, { cwd: ROOT, stdio: 'inherit' });
   if (r.status !== 0) fail(`"npm run ${script}" did not pass. Fix the problem, commit, and try again.`);
 }
 function ask(question) {
