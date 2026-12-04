@@ -176,7 +176,7 @@ already there, and already on the scanner.)
 3. Scans the scanner sent before you typed a number are not lost: they appear under
    *Scans received with numbers no teacher has yet*, and are given to the teacher as soon as you type the number.
 
-**Administration staff** (principal, deans, bursar...) can scan too. In **Users**, create an
+**Administration staff** (principal, deans, bursar...) can scan too. In **Accounts**, create an
 account for each with the role *Administrator* or *Bursar* (switch it off if they will not sign
 in). They then appear in **Staff numbers** after the teachers: give them a number and enrol
 their finger the same way. Their scans show under **Administration staff** on the board (arrival

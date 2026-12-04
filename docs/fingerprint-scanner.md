@@ -40,7 +40,7 @@ Check the scanner's date and time. If its clock runs ahead, the set-up page show
 
 ## Administration staff
 
-Staff who do not teach (principal, deans, bursar...) can scan too. Give them a portal account
+Staff who do not teach (principal, deans, bursar...) can scan too. Give them an account (*Accounts*)
 with the role *Administrator* or *Bursar* (switch the account off if they should not sign in).
 They then appear in *Scanner set-up → Staff numbers* after the teachers: *Give numbers
 automatically* numbers them after the teachers, and *Enrol fingerprint* works the same way.
