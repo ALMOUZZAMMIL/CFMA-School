@@ -7,6 +7,9 @@
 // Fingerprints stay on the scanner: the portal never asks for them and drops any it is sent.
 const db = require('./db');
 
+// Teachers, administration and bursar can all scan (see STAFF_ROLES in scanner.js).
+const staffSql = () => require('./scanner').STAFF_SQL;
+
 const FIRST_PIN = 101;
 const MAX_SEND = 20; // instructions handed to a scanner per check-in
 
@@ -30,12 +33,14 @@ function userCommand(t) {
   return `DATA UPDATE USERINFO PIN=${t.scanner_pin}\tName=${scannerName(t.full_name)}\tPri=0\tPasswd=\tCard=\tGrp=1\tTZ=0000000000000000\tVerify=0`;
 }
 
-// Gives a staff number to every teacher who has none (101, 102...; numbers in use are skipped).
+// Gives a staff number to every teacher and staff member who has none (101, 102...; numbers in use are skipped).
 // Returns how many teachers got one.
 function assignPins(by) {
   const d = db.get();
   const used = new Set(d.prepare('SELECT scanner_pin FROM users WHERE scanner_pin IS NOT NULL').all().map((r) => r.scanner_pin));
-  const without = d.prepare("SELECT id FROM users WHERE role = 'teacher' AND (scanner_pin IS NULL OR scanner_pin = '') ORDER BY full_name").all();
+  // Teachers first (101, 102...), then the other staff after them.
+  const without = d.prepare(`SELECT id FROM users WHERE ${staffSql()} AND (scanner_pin IS NULL OR scanner_pin = '')
+    ORDER BY role != 'teacher', full_name`).all();
   let next = FIRST_PIN;
   for (const t of without) {
     while (used.has(String(next))) next++;
@@ -47,12 +52,12 @@ function assignPins(by) {
   return without.length;
 }
 
-// Puts the given teachers (default: every teacher with a staff number) on every approved scanner.
+// Puts the given people (default: every teacher and staff member with a staff number) on every approved scanner.
 function sendTeachers({ userIds = null, deviceId = null, by = null } = {}) {
   const d = db.get();
   const devices = deviceId ? activeDevices().filter((x) => x.id === deviceId) : activeDevices();
   if (!devices.length) return 0;
-  let teachers = d.prepare("SELECT id, full_name, scanner_pin FROM users WHERE role = 'teacher' AND scanner_pin IS NOT NULL").all();
+  let teachers = d.prepare(`SELECT id, full_name, scanner_pin FROM users WHERE ${staffSql()} AND scanner_pin IS NOT NULL`).all();
   if (userIds) teachers = teachers.filter((t) => userIds.includes(t.id));
   d.transaction(() => {
     for (const dev of devices) for (const t of teachers) queue(dev.id, t.id, 'user', userCommand(t), by);
@@ -64,7 +69,7 @@ function sendTeachers({ userIds = null, deviceId = null, by = null } = {}) {
 // fingerprint. Returns false if impossible.
 function requestEnrol(userId, { deviceId, by }) {
   const d = db.get();
-  const t = d.prepare("SELECT id, full_name, scanner_pin FROM users WHERE id = ? AND role = 'teacher'").get(userId);
+  const t = d.prepare(`SELECT id, full_name, scanner_pin FROM users WHERE id = ? AND ${staffSql()}`).get(userId);
   const dev = activeDevices().find((x) => x.id === deviceId) || activeDevices()[0];
   if (!t || !t.scanner_pin || !dev) return false;
   d.transaction(() => {

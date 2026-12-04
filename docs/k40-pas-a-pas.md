@@ -188,6 +188,13 @@ y sont déjà, et déjà sur le lecteur.)
    *Pointages reçus avec des numéros qu'aucun enseignant n'a encore*, et sont attribués à
    l'enseignant dès que vous tapez son numéro.
 
+**Personnel administratif** (proviseur, censeurs, intendant...) : il peut aussi pointer. Dans
+**Utilisateurs**, créez un compte pour chacun avec le rôle *Administrateur* ou *Intendant*
+(désactivez-le s'il ne doit pas se connecter). Ils apparaissent alors dans **Numéros du
+personnel** après les enseignants : donnez-leur un numéro et enregistrez leur empreinte de la
+même façon. Leurs pointages s'affichent sous **Personnel administratif** dans le tableau
+(arrivée et départ) et ne comptent jamais comme heures d'enseignement.
+
 ### 11. Tester toute la chaîne
 
 1. Un enseignant pointe.

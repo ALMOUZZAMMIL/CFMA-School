@@ -28,7 +28,7 @@ When a teacher leaves the school, delete their fingerprint on the scanner itself
 2. **Connect the scanner** with a network cable to the school router or switch.
 3. **On the scanner**: Menu → Comm. → Cloud Server Setting. Server address = the address of the
    portal computer (for example `192.168.1.10`), port = the portal's port (`3000` unless changed).
-   Turn off "domain name" and "proxy". Restart the scanner.
+   Turn off "domain name", "proxy" and "HTTPS". Restart the scanner.
 4. **In the portal**: Administration → *Fingerprint scanner* → *Scanner set-up*. Within a minute
    the scanner appears as "Waiting for approval". Check the serial number against the sticker and
    click **Approve**. Optionally type its address in "Only from address".
@@ -37,6 +37,15 @@ When a teacher leaves the school, delete their fingerprint on the scanner itself
 6. Give the scanner's admin menu a password, so teachers cannot enrol other fingers or change the clock.
 
 Check the scanner's date and time. If its clock runs ahead, the set-up page shows a warning.
+
+## Administration staff
+
+Staff who do not teach (principal, deans, bursar...) can scan too. Give them a portal account
+with the role *Administrator* or *Bursar* (switch the account off if they should not sign in).
+They then appear in *Scanner set-up → Staff numbers* after the teachers: *Give numbers
+automatically* numbers them after the teachers, and *Enrol fingerprint* works the same way.
+Their scans show on the board under *Administration staff* (arrival = first scan of the day,
+departure = last scan). They are never matched to lessons and never count as teaching hours.
 
 ## Without a network: USB file
 

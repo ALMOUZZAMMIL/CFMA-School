@@ -1137,11 +1137,11 @@
     "clockAhead": "L'horloge de cette pointeuse semble avancer de {min} min. Réglez la date et l'heure sur l'appareil.",
     "howToConnect": "Comment connecter une pointeuse ZKTeco",
     "connect1": "Branchez la pointeuse au réseau de l'école (câble vers le routeur ou le switch) et à l'alimentation.",
-    "connect2": "Sur la pointeuse : Menu, Comm., Paramètres serveur cloud (ou ADMS). Adresse du serveur : l'adresse de l'ordinateur du portail sur le réseau de l'école, par exemple 192.168.1.10. Port : celui du portail (3000 sauf changement). Désactivez le nom de domaine et le proxy.",
+    "connect2": "Sur la pointeuse : Menu, Comm., Paramètres serveur cloud (ou ADMS). Adresse du serveur : l'adresse de l'ordinateur du portail sur le réseau de l'école, par exemple 192.168.1.10. Port : celui du portail (3000 sauf changement). Désactivez le nom de domaine, le proxy et HTTPS (le portail utilise le HTTP simple).",
     "connect3": "Redémarrez la pointeuse. En moins d'une minute, elle apparaît dans la liste ci-dessus « En attente d'approbation ». Vérifiez que le numéro de série correspond à l'étiquette, puis approuvez-la.",
     "connect4": "Pas de menu serveur cloud ? Copiez chaque jour le fichier de pointage sur une clé USB et chargez-le ci-dessous.",
     "pins": "Numéros du personnel",
-    "pinsHelp": "Saisissez le numéro de chaque enseignant exactement comme sur la pointeuse (l'« ID utilisateur » lors de l'enregistrement de l'empreinte). Chaque numéro appartient à un seul enseignant.",
+    "pinsHelp": "Saisissez le numéro de chaque personne exactement comme sur la pointeuse (l'« ID utilisateur » lors de l'enregistrement de l'empreinte). Chaque numéro appartient à une seule personne. Les enseignants d'abord, puis le personnel administratif et l'intendance : leurs pointages enregistrent seulement l'arrivée et le départ, jamais des heures d'enseignement.",
     "pin": "Numéro",
     "lastScan": "Dernier pointage",
     "pinInvalid": "Un numéro ne contient que des chiffres (9 au plus).",
@@ -1283,7 +1283,14 @@
       "done": "✓ Empreinte enregistrée",
       "failed": "Non enregistrée (réessayez, ou enregistrez sur le lecteur)"
     },
-    "noPinsYet": "Aucun enseignant n'a encore de numéro de pointeuse. Donnez d'abord les numéros :"
+    "noPinsYet": "Aucun enseignant n'a encore de numéro de pointeuse. Donnez d'abord les numéros :",
+    "person": "Nom",
+    "staffTitle": "Personnel administratif",
+    "staffHelp": "Le personnel qui n'enseigne pas (administration, intendance) pointe à l'arrivée et au départ. Ses pointages s'affichent ici seulement : ils ne comptent jamais comme cours ni comme heures d'enseignement.",
+    "noStaff": "Aucun membre de l'administration n'a de numéro sur la pointeuse.",
+    "arrived": "Arrivée",
+    "left": "Départ",
+    "scansCount": "Pointages"
   },
   "calendar": {
     "title": "Calendrier scolaire",

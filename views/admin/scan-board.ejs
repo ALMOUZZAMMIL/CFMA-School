@@ -65,6 +65,22 @@
   <% }) %>
 </section>
 
+<section class="card" id="staff">
+  <h2><%= t('scanner.staffTitle') %> (<%= staff.length %>)</h2>
+  <p class="help"><%= t('scanner.staffHelp') %></p>
+  <% if (!staff.length) { %><div class="empty"><p><%= t('scanner.noStaff') %></p></div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('scanner.person') %></th><th><%= t('scanner.arrived') %></th><th><%= t('scanner.left') %></th><th><%= t('scanner.scansCount') %></th></tr></thead>
+    <tbody><% staff.forEach(function (p) { %>
+      <tr><td><%= p.full_name %> <span class="small muted">(<%= t('roles.' + p.role) %><%= p.scanner_pin ? ' · ' + p.scanner_pin : '' %>)</span></td>
+        <td><%= p.first ? p.first.slice(11, 16) : '—' %></td>
+        <td><%= p.last ? p.last.slice(11, 16) : '—' %></td>
+        <td><%= p.count %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
 <section class="card" id="unmatched">
   <h2><%= t('scanner.unmatchedTitle') %> (<%= unmatched.length %>)</h2>
   <p class="help"><%= t('scanner.unmatchedHelp') %></p>

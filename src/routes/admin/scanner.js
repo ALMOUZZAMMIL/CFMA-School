@@ -28,10 +28,11 @@ function setupData() {
   const d = db.get();
   return {
     devices: d.prepare('SELECT * FROM scan_devices ORDER BY status = \'pending\' DESC, name').all(),
-    // Every teacher, including those without a portal login: scanning does not need one.
-    teachers: d.prepare(`SELECT u.id, u.full_name, u.scanner_pin, u.active,
+    // Every teacher, then the administration and bursar staff, including those without a portal
+    // login: scanning does not need one.
+    teachers: d.prepare(`SELECT u.id, u.full_name, u.role, u.scanner_pin, u.active,
         (SELECT MAX(scanned_at) FROM scans WHERE user_id = u.id) AS last_scan
-      FROM users u WHERE u.role = 'teacher' ORDER BY u.full_name`).all(),
+      FROM users u WHERE u.${scanner.STAFF_SQL} ORDER BY u.role != 'teacher', u.full_name`).all(),
     onScanner: sync.stateByTeacher(),
     hasActiveDevice: !!d.prepare("SELECT 1 FROM scan_devices WHERE status = 'active'").get(),
     unknownPins: d.prepare('SELECT pin, COUNT(*) n, MAX(scanned_at) last FROM scans WHERE user_id IS NULL GROUP BY pin ORDER BY last DESC LIMIT 20').all(),
@@ -73,7 +74,7 @@ r.post('/admin/scanner/devices/:id', (req, res) => {
 // Staff numbers: one field per teacher, "pin_<user id>".
 r.post('/admin/scanner/pins', (req, res) => {
   const d = db.get();
-  const teachers = d.prepare("SELECT id, full_name, scanner_pin FROM users WHERE role = 'teacher'").all();
+  const teachers = d.prepare(`SELECT id, full_name, scanner_pin FROM users WHERE ${scanner.STAFF_SQL}`).all();
   const wanted = new Map();
   for (const tch of teachers) {
     const v = str(req.body[`pin_${tch.id}`], 9).replace(/^0+(?=\d)/, '');
@@ -82,7 +83,7 @@ r.post('/admin/scanner/pins', (req, res) => {
     wanted.set(tch.id, v || null);
   }
   for (const [id, pin] of wanted) {
-    if (pin && d.prepare("SELECT 1 FROM users WHERE scanner_pin = ? AND id != ? AND role != 'teacher'").get(pin, id)) {
+    if (pin && d.prepare(`SELECT 1 FROM users WHERE scanner_pin = ? AND id != ? AND NOT (${scanner.STAFF_SQL})`).get(pin, id)) {
       return back(res, '/admin/scanner#pins', 'error', 'scanner.pinDuplicate');
     }
   }
@@ -189,7 +190,7 @@ r.get('/admin/scanner/board', (req, res) => {
   const counts = {};
   for (const row of rows) counts[row.state] = (counts[row.state] || 0) + 1;
   res.render('admin/scan-board', {
-    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), devices, scansArriving: scanner.scansArriving(),
+    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), staff: scanner.staffDay(date), devices, scansArriving: scanner.scansArriving(),
     rules: scanner.rules(),
   });
 });

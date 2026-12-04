@@ -9,6 +9,12 @@
 const db = require('./db');
 const { weekday, isDate, demoClock } = require('./util');
 
+// People who can have a number on the scanner. Only teachers' scans are matched to lessons and
+// count as teaching hours; the other staff (administration, bursar) only have their arrival and
+// departure recorded (staffDay).
+const STAFF_ROLES = ['teacher', 'admin', 'bursar'];
+const STAFF_SQL = `role IN (${STAFF_ROLES.map((r) => `'${r}'`).join(', ')})`;
+
 const RULE_KEYS = {
   grace: 'scanner_grace_min',
   lateLimit: 'scanner_late_limit_min',
@@ -213,8 +219,9 @@ function writeSession({ slot, date, userId, status, reason, source, actorId, why
 function recompute(userId, date) {
   const d = db.get();
   const settings = db.getSettings();
-  const user = d.prepare('SELECT id, scanner_pin FROM users WHERE id = ?').get(userId);
-  if (!user || !isDate(date)) return [];
+  const user = d.prepare('SELECT id, role, scanner_pin FROM users WHERE id = ?').get(userId);
+  // Only teachers have lessons: other staff's scans never become teaching hours.
+  if (!user || user.role !== 'teacher' || !isDate(date)) return [];
   const slots = slotsFor(userId, date);
   const scans = scansFor(userId, date);
   const nowMin = nowMinFor(date, settings);
@@ -295,7 +302,7 @@ function lessonsFor({ userId, date }) { return board(date, userId); }
 function unmatched(date) {
   const d = db.get();
   const settings = db.getSettings();
-  const all = d.prepare(`SELECT sc.*, u.full_name, dv.name AS device_name, dv.status AS device_status FROM scans sc
+  const all = d.prepare(`SELECT sc.*, u.full_name, u.role AS user_role, dv.name AS device_name, dv.status AS device_status FROM scans sc
     LEFT JOIN users u ON u.id = sc.user_id LEFT JOIN scan_devices dv ON dv.id = sc.device_id
     WHERE sc.scanned_at >= ? AND sc.scanned_at < ? AND sc.id NOT IN (SELECT scan_id FROM scan_dismissals)
     ORDER BY sc.scanned_at`).all(`${date} 00:00:00`, `${date} 99`);
@@ -304,6 +311,7 @@ function unmatched(date) {
   for (const s of all) {
     if (s.source === 'device' && s.device_status !== 'active') continue;
     if (!s.user_id) { out.push({ ...s, why: 'unknown_pin' }); continue; }
+    if (s.user_role !== 'teacher') continue; // other staff: shown in staffDay, never matched to lessons
     if (!usedByUser.has(s.user_id)) {
       const res = matchDay({ slots: slotsFor(s.user_id, date), scans: scansFor(s.user_id, date), nowMin: nowMinFor(date, settings), rules: rules(settings) });
       usedByUser.set(s.user_id, res.usedScanIds);
@@ -311,6 +319,22 @@ function unmatched(date) {
     if (!usedByUser.get(s.user_id).has(s.id)) out.push({ ...s, why: 'no_lesson' });
   }
   return out;
+}
+
+// Staff who do not teach (administration, bursar): arrival and departure of a date, from the
+// first and last scan. Nothing here touches lessons or teaching hours.
+function staffDay(date) {
+  const d = db.get();
+  const people = d.prepare(`SELECT id, full_name, role, scanner_pin FROM users WHERE role IN ('admin', 'bursar')
+    AND (scanner_pin IS NOT NULL OR id IN (SELECT user_id FROM scans WHERE scanned_at >= ? AND scanned_at < ?)) ORDER BY full_name`)
+    .all(`${date} 00:00:00`, `${date} 99`);
+  const scansOf = d.prepare(`SELECT sc.scanned_at FROM scans sc LEFT JOIN scan_devices dv ON dv.id = sc.device_id
+    WHERE sc.user_id = ? AND sc.scanned_at >= ? AND sc.scanned_at < ? AND (sc.source != 'device' OR dv.status = 'active')
+    ORDER BY sc.scanned_at`);
+  return people.map((p) => {
+    const list = scansOf.all(p.id, `${date} 00:00:00`, `${date} 99`).map((r) => r.scanned_at);
+    return { ...p, count: list.length, first: list[0] || null, last: list.length > 1 ? list[list.length - 1] : null };
+  });
 }
 
 /* ---------- Receiving scans ---------- */
@@ -338,7 +362,7 @@ function parseLog(text) {
  */
 function addScans(list, { deviceId = null, source, receivedBy = null }) {
   const d = db.get();
-  const pinUser = d.prepare("SELECT id FROM users WHERE scanner_pin = ? AND role = 'teacher'");
+  const pinUser = d.prepare(`SELECT id, role FROM users WHERE scanner_pin = ? AND ${STAFF_SQL}`);
   const ins = d.prepare('INSERT OR IGNORE INTO scans (device_id, pin, user_id, scanned_at, source, received_by) VALUES (?, ?, ?, ?, ?, ?)');
   const touched = new Set();
   let added = 0;
@@ -346,7 +370,7 @@ function addScans(list, { deviceId = null, source, receivedBy = null }) {
     for (const s of list) {
       const u = pinUser.get(s.pin);
       const info = ins.run(deviceId, s.pin, u ? u.id : null, s.scanned_at, source, receivedBy);
-      if (info.changes) { added++; if (u) touched.add(`${u.id}|${s.scanned_at.slice(0, 10)}`); }
+      if (info.changes) { added++; if (u && u.role === 'teacher') touched.add(`${u.id}|${s.scanned_at.slice(0, 10)}`); }
     }
   })();
   for (const k of touched) { const [uid, date] = k.split('|'); recompute(Number(uid), date); }
@@ -394,4 +418,4 @@ function decide({ slotId, date, decision, reason, adminId, source = 'scanner' })
   })();
 }
 
-module.exports = { rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };
+module.exports = { STAFF_ROLES, STAFF_SQL, staffDay, rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };

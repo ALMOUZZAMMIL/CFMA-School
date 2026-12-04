@@ -1137,11 +1137,11 @@
     "clockAhead": "This scanner's clock seems {min} min ahead. Set the date and time on the device.",
     "howToConnect": "How to connect a ZKTeco scanner",
     "connect1": "Plug the scanner into the school network (cable to the router or switch) and give it power.",
-    "connect2": "On the scanner: Menu, Comm., Cloud Server Setting (or ADMS). Server address: the address of the portal computer on the school network, for example 192.168.1.10. Port: the portal's port (3000 unless changed). Turn off domain name and proxy.",
+    "connect2": "On the scanner: Menu, Comm., Cloud Server Setting (or ADMS). Server address: the address of the portal computer on the school network, for example 192.168.1.10. Port: the portal's port (3000 unless changed). Turn off domain name, proxy and HTTPS (the portal uses plain HTTP).",
     "connect3": "Restart the scanner. Within a minute it appears in the list above as 'Waiting for approval'. Check the serial number matches the sticker, then approve it.",
     "connect4": "No Cloud Server menu? Copy the attendance file to a USB stick each day and upload it below.",
     "pins": "Staff numbers",
-    "pinsHelp": "Type each teacher's number exactly as it was entered on the scanner (the 'User ID' when you enrolled their finger). Each number belongs to one teacher.",
+    "pinsHelp": "Type each person's number exactly as it was entered on the scanner (the 'User ID' when you enrolled their finger). Each number belongs to one person. Teachers come first, then the administration and bursar staff: their scans record arrival and departure only, never teaching hours.",
     "pin": "Staff number",
     "lastScan": "Last scan",
     "pinInvalid": "A staff number must be digits only (up to 9).",
@@ -1283,7 +1283,14 @@
       "done": "✓ Fingerprint taken",
       "failed": "Not taken (try again, or enrol on the scanner)"
     },
-    "noPinsYet": "No teacher has a scanner number yet. Give the numbers first:"
+    "noPinsYet": "No teacher has a scanner number yet. Give the numbers first:",
+    "person": "Name",
+    "staffTitle": "Administration staff",
+    "staffHelp": "Staff who do not teach (administration, bursar) scan when they arrive and when they leave. Their scans are shown here only: they never count as lessons or teaching hours.",
+    "noStaff": "No administration staff has a number on the scanner.",
+    "arrived": "Arrived",
+    "left": "Left",
+    "scansCount": "Scans"
   },
   "calendar": {
     "title": "School calendar",

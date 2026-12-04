@@ -47,9 +47,9 @@
   <form method="post" action="/admin/scanner/pins" class="form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="table-wrap"><table>
-      <thead><tr><th><%= t('common.teacher') %></th><th><%= t('scanner.pin') %></th><th><%= t('scanner.onScanner') %></th><th><%= t('scanner.fingerprint') %></th><th><%= t('scanner.lastScan') %></th></tr></thead>
+      <thead><tr><th><%= t('scanner.person') %></th><th><%= t('scanner.pin') %></th><th><%= t('scanner.onScanner') %></th><th><%= t('scanner.fingerprint') %></th><th><%= t('scanner.lastScan') %></th></tr></thead>
       <tbody><% teachers.forEach(function (tc) { var st = onScanner[tc.id] || {}; %>
-        <tr><td><label for="pin_<%= tc.id %>"><%= tc.full_name %></label><% if (!tc.active) { %> <span class="small muted">(<%= t('scanner.noLogin') %>)</span><% } %></td>
+        <tr><td><label for="pin_<%= tc.id %>"><%= tc.full_name %></label><% if (tc.role !== 'teacher') { %> <span class="badge badge-planned"><%= t('roles.' + tc.role) %></span><% } %><% if (!tc.active) { %> <span class="small muted">(<%= t('scanner.noLogin') %>)</span><% } %></td>
           <td><input id="pin_<%= tc.id %>" name="pin_<%= tc.id %>" value="<%= tc.scanner_pin || '' %>" inputmode="numeric" pattern="[0-9]{1,9}" maxlength="9" class="w-code"></td>
           <td class="small"><%= st.user ? t('scanner.cmd.' + st.user.status) : '—' %></td>
           <td class="small"><% if (st.enroll) { %><%= t('scanner.enrol.' + st.enroll.status) %><br><% } %>
