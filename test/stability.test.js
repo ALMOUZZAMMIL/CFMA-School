@@ -18,7 +18,7 @@ test('health check answers without signing in and reveals nothing private', asyn
   const body = await res.json();
   assert.strictEqual(body.status, 'ok');
   assert.strictEqual(body.database, 'ok');
-  assert.strictEqual(body.schemaVersion, 11);
+  assert.strictEqual(body.schemaVersion, 13);
   // The version is given only to this computer itself (the test connects from it), for the updater.
   assert.deepStrictEqual(Object.keys(body).sort(), ['database', 'schemaVersion', 'status', 'uptimeSeconds', 'version']);
   assert.strictEqual(body.version, require('../package.json').version);

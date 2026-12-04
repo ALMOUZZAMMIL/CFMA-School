@@ -6,7 +6,7 @@
 <% } %>
 <% var locked = u.is_technical && !user.is_technical; %>
 <section class="card">
-  <p class="muted"><%= t('roles.' + u.role) %><% if (u.is_technical) { %> · <strong><%= t('admin.technical') %></strong><% } %> · <%= t('fields.username') %>: <%= u.username %> · <%= t('admin.lastLogin') %>: <%= u.last_login_at ? fmt.dateTime(u.last_login_at) : '—' %></p>
+  <p class="muted"><%= t('roles.' + u.role) %><% if (u.position) { %> · <strong><%= t('positions.p.' + u.position) %></strong><% } %><% if (u.is_technical) { %> · <strong><%= t('admin.technical') %></strong><% } %> · <%= t('fields.username') %>: <%= u.username %> · <%= t('admin.lastLogin') %>: <%= u.last_login_at ? fmt.dateTime(u.last_login_at) : '—' %></p>
   <% if (locked) { %><p class="help"><%= t('admin.technicalLocked') %></p><% } else { %>
   <form method="post" action="/admin/users/<%= u.id %>" class="form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -24,6 +24,32 @@
   </form>
   <% } %>
 </section>
+<% if (['admin', 'teacher', 'bursar'].indexOf(u.role) >= 0) { %>
+<section class="card" id="position">
+  <h2><%= t('positions.title') %></h2>
+  <p class="muted"><%= u.position ? t('positions.p.' + u.position) : (u.role === 'admin' ? t('positions.noneAdmin') : t('positions.none')) %><% if (u.position_section_id) { var sec = sections.find(function (x) { return x.id === u.position_section_id; }); %> · <%= sec ? ln(sec) : '' %><% } %></p>
+  <% if (canGivePosition) { %>
+  <form method="post" action="/admin/users/<%= u.id %>/position" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-2">
+      <div><label for="position_sel"><%= t('positions.title') %></label>
+        <select id="position_sel" name="position">
+          <option value=""><%= t('positions.noPosition') %></option>
+          <% positionList.forEach(function (p) { %><option value="<%= p %>" <%= u.position === p ? 'selected' : '' %>><%= t('positions.p.' + p) %></option><% }) %>
+        </select></div>
+      <div><label for="position_section"><%= t('positions.section') %></label>
+        <select id="position_section" name="position_section_id">
+          <option value=""><%= t('positions.wholeSchool') %></option>
+          <% sections.forEach(function (sc) { %><option value="<%= sc.id %>" <%= u.position_section_id === sc.id ? 'selected' : '' %>><%= ln(sc) %></option><% }) %>
+        </select>
+        <p class="help"><%= t('positions.sectionHelp') %></p></div>
+    </div>
+    <p class="help"><%= t('positions.help') %></p>
+    <button class="btn btn-primary"><%= t('positions.save') %></button>
+  </form>
+  <% } else if (u.id === user.id) { %><p class="help"><%= t('positions.notOwn') %></p><% } %>
+</section>
+<% } %>
 <% if (!locked) { %>
 <section class="card">
   <h2><%= t('admin.resetPassword') %></h2><p class="help"><%= t('admin.resetHelp') %></p>

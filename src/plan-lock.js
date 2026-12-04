@@ -53,7 +53,10 @@ function windowsDefined(yearId) {
  * If the administration has set upload windows, teachers can only write a draft while one is open.
  */
 function state(user, plan, now = nowUtc(), today = now.slice(0, 10)) {
-  const isAdmin = user.role === 'admin';
+  // The administration of progression sheets: a position holder for progression (Principal,
+  // Director of studies...), only for their section's sheets where the position has a section.
+  const positions = require('./positions');
+  const isAdmin = positions.can(user, 'plans', 'approve') && positions.sectionAllows(user, plan.section_id);
   const isTeacher = user.role === 'teacher' && teaches(user.id, plan);
   const open = windowOpen(plan, now);
   const mine = open && plan.edit_user_id === user.id;

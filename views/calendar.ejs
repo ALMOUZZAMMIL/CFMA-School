@@ -2,7 +2,7 @@
 <% var loc = lang === 'en' ? 'en-GB' : 'fr-FR';
    function md(s, o) { return new Date(s + 'T00:00:00Z').toLocaleDateString(loc, Object.assign({ timeZone: 'UTC' }, o)); }
    function pick(e, k) { return lang === 'en' ? (e[k + '_en'] || e[k + '_fr']) : (e[k + '_fr'] || e[k + '_en']); } %>
-<div class="page-head"><h1><%= t('calendar.title') %></h1><div class="actions no-print"><% if (user.role === 'admin') { %><a class="btn btn-primary" href="/calendar/events/new"><%= t('calendar.addEvent') %></a><a class="btn" href="/calendar/events/new?type=holiday"><%= t('calendar.addHoliday') %></a><a class="btn" href="/calendar/exams"><%= t('exams.title') %></a><% } %><button class="btn" data-print><%= t('common.print') %></button></div></div>
+<div class="page-head"><h1><%= t('calendar.title') %></h1><div class="actions no-print"><% if (can('calendar', 'full')) { %><a class="btn btn-primary" href="/calendar/events/new"><%= t('calendar.addEvent') %></a><a class="btn" href="/calendar/events/new?type=holiday"><%= t('calendar.addHoliday') %></a><a class="btn" href="/calendar/exams"><%= t('exams.title') %></a><% } %><button class="btn" data-print><%= t('common.print') %></button></div></div>
 <% if (!months.length && !filter) { %>
   <div class="empty"><p><%= t('calendar.empty') %></p></div>
 <% } else { %>
@@ -26,16 +26,16 @@
     <h2><%= md(m.key + '-01', { month: 'long', year: 'numeric' }) %></h2>
     <ol class="cal-list">
       <% m.events.forEach(function (e) { %>
-      <li class="cal-item is-<%= e.state %><%= user.role === 'admin' ? ' can-edit' : '' %>" id="ev-<%= e.id %>">
+      <li class="cal-item is-<%= e.state %><%= can('calendar', 'full') ? ' can-edit' : '' %>" id="ev-<%= e.id %>">
         <div class="cal-badge cal-<%= e.category %>"><span><%= md(e.start_date, { day: 'numeric' }) %></span><%= md(e.start_date, { weekday: 'short' }) %></div>
         <div class="cal-body">
           <div class="cal-title"><%= pick(e, 'title') %></div>
           <% var bits = []; if (e.end_date !== e.start_date) bits.push(t('calendar.until', { date: fmt.date(e.end_date) })); if (pick(e, 'audience')) bits.push(pick(e, 'audience')); if (e.venue) bits.push(e.venue); %>
           <% if (bits.length) { %><div class="small muted"><%= bits.join(' · ') %></div><% } %>
-          <% if (e.note && user.role === 'admin') { %><div class="small cal-check"><%= t('calendar.toConfirm') %> <%= e.note %></div><% } %>
+          <% if (e.note && can('calendar', 'full')) { %><div class="small cal-check"><%= t('calendar.toConfirm') %> <%= e.note %></div><% } %>
         </div>
         <span class="tag cal-tag-<%= e.category %>"><%= t('calendar.cat.' + e.category) %></span>
-        <% if (user.role === 'admin') { %><a class="btn btn-small no-print" href="<%= String(e.id).charAt(0) === 'c' ? '/calendar/holidays/' + String(e.id).slice(1) : '/calendar/events/' + e.id %>" aria-label="<%= t('calendar.editNamed', { name: pick(e, 'title') }) %>"><%= t('common.edit') %></a><% } %>
+        <% if (can('calendar', 'full')) { %><a class="btn btn-small no-print" href="<%= String(e.id).charAt(0) === 'c' ? '/calendar/holidays/' + String(e.id).slice(1) : '/calendar/events/' + e.id %>" aria-label="<%= t('calendar.editNamed', { name: pick(e, 'title') }) %>"><%= t('common.edit') %></a><% } %>
       </li>
       <% }) %>
     </ol>

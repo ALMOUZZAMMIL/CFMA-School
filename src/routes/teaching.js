@@ -9,10 +9,11 @@ const reports = require('../reports');
 const auth = require('../auth');
 const { Validator, int, str, isDate, weekday, minutesBetween } = require('../util');
 const scanner = require('../scanner');
+const positions = require('../positions');
 
 const r = express.Router();
 // Router-level guard (defence in depth): every path below also checks its role itself.
-r.use(['/teaching', '/sessions'], auth.requireRole('admin', 'teacher'));
+r.use(['/teaching', '/sessions'], auth.requireTeacherOr('teaching'));
 const STATUSES = ['held', 'missed', 'cancelled', 'makeup'];
 const MAKEUP = ['none', 'planned', 'completed', 'not_needed'];
 
@@ -40,12 +41,15 @@ function closureOn(date) {
 }
 
 // Day view of scheduled classes, with their recorded status.
-r.get('/teaching', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/teaching', auth.requireTeacherOr('teaching'), (req, res) => {
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
-  const teacherId = req.user.role === 'teacher' ? req.user.id : (int(req.query.teacher) || null);
-  const teachers = req.user.role === 'admin' ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
+  const wide = positions.wide(req.user, 'teaching');
+  const teacherId = wide ? (int(req.query.teacher) || null) : req.user.id;
+  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
+  const mine = wide ? positions.sectionClassIds(req.user, res.locals.year && res.locals.year.id) : null;
+  const slots = slotsForDay(teacherId, date).filter((x) => !mine || mine.has(x.class_id));
   res.render('teaching/day', {
-    title: req.t('teaching.dayTitle'), date, teacherId, teachers, slots: slotsForDay(teacherId, date), closure: closureOn(date),
+    title: req.t('teaching.dayTitle'), date, teacherId, teachers, slots, closure: closureOn(date),
     scannerLocked: scannerLocked(req.user, date),
   });
 });
@@ -60,7 +64,9 @@ r.get('/timetable', (req, res) => {
   const termId = int(req.query.term) || (current && current.id);
   let where;
   let params;
-  if (req.user.role === 'teacher') { where = 'ta.teacher_id = ?'; params = [req.user.id]; }
+  const wide = positions.wide(req.user, 'timetable');
+  const mine = wide ? positions.sectionClassIds(req.user, year.id) : null;
+  if (req.user.role === 'teacher' && !(wide && (int(req.query.class) || int(req.query.teacher)))) { where = 'ta.teacher_id = ?'; params = [req.user.id]; }
   else if (req.user.role === 'student' || req.user.role === 'parent') {
     // Parents pick a child; students see their own class.
     const ids = access.visibleStudentIds(req.user);
@@ -68,18 +74,20 @@ r.get('/timetable', (req, res) => {
     if (!ids.includes(sid)) return auth.notFound(req, res);
     const cls = access.studentClass(sid, year.id);
     where = 'ta.class_id = ?'; params = [cls ? cls.id : -1];
-  } else if (req.user.role === 'admin') {
+  } else if (wide) {
     const cid = int(req.query.class);
     const tid = int(req.query.teacher);
+    if (cid && mine && !mine.has(cid)) return auth.notFound(req, res);
     if (cid) { where = 'ta.class_id = ?'; params = [cid]; } else if (tid) { where = 'ta.teacher_id = ?'; params = [tid]; } else { where = '1=0'; params = []; }
+    if (mine) { where += ` AND ta.class_id IN (${[...mine].join(',') || '-1'})`; }
   } else return auth.forbidden(req, res);
   const slots = db.get().prepare(`SELECT ts.*, ta.subject_id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr, u.full_name AS teacher_name
     FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id
     JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
     WHERE ts.term_id = ? AND ${where} ORDER BY ts.day_of_week, ts.start_time`).all(termId, ...params);
   const extra = {};
-  if (req.user.role === 'admin') {
-    extra.classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id);
+  if (wide) {
+    extra.classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id));
     extra.teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all();
   }
   if (req.user.role === 'parent') {
@@ -88,7 +96,7 @@ r.get('/timetable', (req, res) => {
   let bell = null;
   try { bell = JSON.parse((db.get().prepare("SELECT value FROM settings WHERE key = 'bell_schedule'").get() || {}).value || 'null'); } catch (e) { bell = null; }
   // Staff see, in each lesson, where the class is in its progression sheet today.
-  if (req.user.role === 'admin' || req.user.role === 'teacher') {
+  if (wide || req.user.role === 'teacher') {
     const settings = db.getSettings();
     const cache = new Map();
     for (const sl of slots) {
@@ -115,7 +123,7 @@ function sessionForm(req, res, { session, errors = [], status = 200 }) {
   res.status(status).render('teaching/session-form', { title: req.t('teaching.recordTitle'), session, a, errors, missedSessions });
 }
 
-r.get('/sessions/new', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/sessions/new', auth.requireTeacherOr('teaching'), (req, res) => {
   const slotId = int(req.query.slot);
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
   let session;
@@ -183,7 +191,7 @@ function readSessionForm(body, a) {
   return { values, v };
 }
 
-r.post('/sessions', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/sessions', auth.requireTeacherOr('teaching'), (req, res) => {
   const a = access.assignment(int(req.body.assignment_id));
   if (!access.canManageAssignment(req.user, a)) return auth.notFound(req, res);
   const { values, v } = readSessionForm(req.body, a);
@@ -218,16 +226,16 @@ r.post('/sessions', auth.requireRole('admin', 'teacher'), (req, res) => {
   res.redirect(values.slot_id ? `/teaching?date=${values.date}` : `/sessions/${id}`);
 });
 
-function loadSession(req) {
+function loadSession(req, need = 'full') {
   const s = db.get().prepare(`SELECT cs.*, u.full_name AS recorded_by_name FROM class_sessions cs JOIN users u ON u.id = cs.recorded_by WHERE cs.id = ?`).get(int(req.params.id));
   if (!s) return null;
   const a = access.assignment(s.assignment_id);
-  if (!access.canManageAssignment(req.user, a)) return null;
+  if (!access.canManageAssignment(req.user, a, need)) return null;
   return { s, a };
 }
 
-r.get('/sessions/:id', auth.requireRole('admin', 'teacher'), (req, res) => {
-  const found = loadSession(req);
+r.get('/sessions/:id', auth.requireTeacherOr('teaching'), (req, res) => {
+  const found = loadSession(req, 'view');
   if (!found) return auth.notFound(req, res);
   const history = db.get().prepare(`SELECT al.*, u.full_name FROM audit_log al LEFT JOIN users u ON u.id = al.user_id
     WHERE al.entity = 'class_session' AND al.entity_id = ? ORDER BY al.id DESC`).all(found.s.id);
@@ -238,9 +246,9 @@ r.get('/sessions/:id', auth.requireRole('admin', 'teacher'), (req, res) => {
 });
 
 // Lessons recorded by the scanner (or an approved correction) can only be changed by an admin.
-const teacherBlocked = (req, s) => req.user.role === 'teacher' && s.source !== 'manual';
+const teacherBlocked = (req, s) => !positions.can(req.user, 'teaching', 'full') && s.source !== 'manual';
 
-r.get('/sessions/:id/edit', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/sessions/:id/edit', auth.requireTeacherOr('teaching'), (req, res) => {
   const found = loadSession(req);
   if (!found) return auth.notFound(req, res);
   if (teacherBlocked(req, found.s)) { res.flash('info', 'scanner.sessionLocked'); return res.redirect(`/sessions/${found.s.id}`); }
@@ -248,7 +256,7 @@ r.get('/sessions/:id/edit', auth.requireRole('admin', 'teacher'), (req, res) => 
 });
 
 // Corrections keep the old values in the history and need a reason.
-r.post('/sessions/:id', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/sessions/:id', auth.requireTeacherOr('teaching'), (req, res) => {
   const found = loadSession(req);
   if (!found) return auth.notFound(req, res);
   if (teacherBlocked(req, found.s)) return auth.forbidden(req, res);
@@ -274,21 +282,24 @@ r.post('/sessions/:id', auth.requireRole('admin', 'teacher'), (req, res) => {
 });
 
 // List of recorded sessions, with filters.
-r.get('/sessions', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/sessions', auth.requireTeacherOr('teaching'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
-  const teacherId = req.user.role === 'teacher' ? req.user.id : int(req.query.teacher);
+  const wide = positions.wide(req.user, 'teaching');
+  const mine = wide ? positions.sectionClassIds(req.user, year.id) : null;
+  const teacherId = wide ? int(req.query.teacher) : req.user.id;
   const status = STATUSES.includes(req.query.status) ? req.query.status : null;
   const pendingOnly = req.query.pending === '1';
   const from = isDate(req.query.from) ? req.query.from : year.start_date;
   const to = isDate(req.query.to) ? req.query.to : year.end_date;
-  const rows = db.get().prepare(`SELECT cs.*, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr, u.full_name AS teacher_name
+  const rows = db.get().prepare(`SELECT cs.*, ta.class_id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr, u.full_name AS teacher_name
     FROM class_sessions cs JOIN teaching_assignments ta ON ta.id = cs.assignment_id JOIN classes c ON c.id = ta.class_id
     JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
     WHERE c.year_id = @year AND cs.date BETWEEN @from AND @to AND (@tid IS NULL OR ta.teacher_id = @tid) AND (@status IS NULL OR cs.status = @status)
     ${pendingOnly ? "AND cs.status IN ('missed','cancelled') AND cs.makeup_status = 'planned'" : ''}
-    ORDER BY cs.date DESC, cs.start_time DESC LIMIT 500`).all({ year: year.id, from, to, tid: teacherId || null, status });
-  const teachers = req.user.role === 'admin' ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
+    ORDER BY cs.date DESC, cs.start_time DESC LIMIT 500`).all({ year: year.id, from, to, tid: teacherId || null, status })
+    .filter((x) => !mine || mine.has(x.class_id));
+  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
   const assignments = req.user.role === 'teacher' ? access.teacherAssignments(req.user.id, year.id) : [];
   res.render('teaching/sessions', { title: req.t('teaching.sessionsTitle'), rows, teachers, assignments, q: { teacherId, status, from, to, pendingOnly } });
 });

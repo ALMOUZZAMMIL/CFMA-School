@@ -6,6 +6,36 @@ const auth = require('../../auth');
 
 const ROLES = ['admin', 'teacher', 'student', 'parent', 'bursar'];
 
+// Which area of the portal (positions.js) each administration address belongs to, and the level
+// needed to change something there (looking needs 'view'). First match wins.
+const AREA_RULES = [
+  [/^\/admin\/scanner\/office(\/|$)/, 'office', 'full'],
+  [/^\/admin\/scanner\/(board|calendar|lessons|scans|corrections)(\/|$)/, 'scanner', 'approve'],
+  [/^\/admin\/scanner(\/|$)/, 'scannerSetup', 'full'],
+  [/^\/admin\/users(\/|$)/, 'accounts', 'full'],
+  [/^\/admin\/requests(\/|$)/, 'requests', 'full'],
+  [/^\/admin\/(students|guardians)(\/|$)/, 'students', 'full'],
+  [/^\/admin\/(structure|classes|closures|sections|subjects|terms|years)(\/|$)/, 'structure', 'full'],
+  [/^\/admin\/(timetable|assignments|slots)(\/|$)/, 'timetable', 'full'],
+  [/^\/admin\/settings(\/|$)/, 'settings', 'full'],
+  [/^\/admin\/outbox(\/|$)/, 'announcements', 'full'],
+  [/^\/admin\/audit(\/|$)/, 'audit', 'view'],
+];
+
+// Server-side guard of every administration page: the person's position must open the area of
+// that address (looking: view; sending a form: the area's level). Unknown addresses: Principal only.
+function adminGuard(req, res, next) {
+  if (!req.user) return res.redirect('/login');
+  const positions = require('../../positions');
+  const path = req.originalUrl.split('?')[0];
+  if (path === '/admin' || path === '/admin/') return positions.hasAny(req.user) ? next() : auth.forbidden(req, res);
+  if (/^\/admin\/updates(\/|$)/.test(path)) return next(); // checked by requireTechnical
+  const rule = AREA_RULES.find(([re]) => re.test(path));
+  const write = !['GET', 'HEAD'].includes(req.method);
+  const ok = rule ? positions.can(req.user, rule[1], write ? rule[2] : 'view') : positions.can(req.user, 'settings', 'full');
+  return ok ? next() : auth.forbidden(req, res);
+}
+
 function back(res, url, type, key) { res.flash(type, key); res.redirect(url); }
 
 // Readable temporary passwords (no confusable characters), shown once to the admin.
@@ -33,4 +63,4 @@ function emailTaken(email, exceptId) {
 }
 
 
-module.exports = { ROLES, back, tempPassword, createUser, validUsername, EMAIL, emailTaken };
+module.exports = { adminGuard, AREA_RULES, ROLES, back, tempPassword, createUser, validUsername, EMAIL, emailTaken };

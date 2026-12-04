@@ -17,10 +17,10 @@
 </form>
 <% if (!rows.length) { %><div class="empty"><p><%= t('teaching.noSessions') %></p></div><% } else { %>
 <div class="table-wrap"><table>
-  <thead><tr><th><%= t('common.date') %></th><th><%= t('common.time') %></th><th><%= t('common.class') %></th><th><%= t('common.subject') %></th><% if (user.role === 'admin') { %><th><%= t('common.teacher') %></th><% } %><th><%= t('attendance.status') %></th><th><%= t('fields.makeup_status') %></th><th></th></tr></thead>
+  <thead><tr><th><%= t('common.date') %></th><th><%= t('common.time') %></th><th><%= t('common.class') %></th><th><%= t('common.subject') %></th><% if (can('teaching')) { %><th><%= t('common.teacher') %></th><% } %><th><%= t('attendance.status') %></th><th><%= t('fields.makeup_status') %></th><th></th></tr></thead>
   <tbody>
   <% rows.forEach(function (s) { %>
-    <tr><td><%= fmt.date(s.date) %></td><td><%= s.start_time %>–<%= s.end_time %></td><td><%= s.class_name %></td><td><%= ln(s, 'subject') %></td><% if (user.role === 'admin') { %><td><%= s.teacher_name %></td><% } %>
+    <tr><td><%= fmt.date(s.date) %></td><td><%= s.start_time %>–<%= s.end_time %></td><td><%= s.class_name %></td><td><%= ln(s, 'subject') %></td><% if (can('teaching')) { %><td><%= s.teacher_name %></td><% } %>
       <td><%- include('../partials/badge', { kind: 'session', value: s.status }) %></td>
       <td><% if (s.status === 'missed' || s.status === 'cancelled') { %><%- include('../partials/badge', { kind: 'makeup', value: s.makeup_status }) %><% } %></td>
       <td><a href="/sessions/<%= s.id %>"><%= t('common.view') %></a></td></tr>

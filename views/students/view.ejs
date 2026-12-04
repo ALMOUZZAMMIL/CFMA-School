@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<div class="page-head"><h1><%= st.full_name %></h1><div class="no-print"><button class="btn" data-print><%= t('common.print') %></button><% if (user.role === 'admin') { %> <a class="btn" href="/admin/students/<%= st.id %>"><%= t('common.edit') %></a><% } %></div></div>
+<div class="page-head"><h1><%= st.full_name %></h1><div class="no-print"><button class="btn" data-print><%= t('common.print') %></button><% if (can('students', 'full')) { %> <a class="btn" href="/admin/students/<%= st.id %>"><%= t('common.edit') %></a><% } %></div></div>
 <p class="muted"><%= t('students.number') %>: <%= st.student_number %> · <%= cls ? cls.name : t('students.noClass') %><% if (st.is_demo) { %> · <span class="tag"><%= t('common.demoData') %></span><% } %></p>
 <% if (user.role !== 'teacher') { %><p class="no-print"><a class="btn" href="/timetable?student=<%= st.id %>"><%= t('nav.timetable') %></a></p><% } %>
 

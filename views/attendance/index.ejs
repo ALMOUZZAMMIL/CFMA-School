@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<div class="page-head"><h1><%= t('attendance.title') %></h1><% if (user.role === 'admin' || user.role === 'teacher') { %><a class="btn" href="/reports/absences"><%= t('absences.title') %></a><% } %></div>
+<div class="page-head"><h1><%= t('attendance.title') %></h1><% if (user.role === 'teacher' || can('reports')) { %><a class="btn" href="/reports/absences"><%= t('absences.title') %></a><% } %></div>
 <form method="get" class="filters"><label><%= t('common.date') %> <input type="date" name="date" value="<%= date %>" max="<%= today %>"></label><button class="btn"><%= t('common.show') %></button></form>
 <% if (!rows.length) { %><div class="empty"><p><%= t('attendance.noClasses') %></p></div><% } else { %>
 <ul class="tasks">

@@ -13,4 +13,6 @@ module.exports = [
   require('./009-scanner-commands'),
   require('./010-calendar-edits'),
   require('./011-technical-manager'),
+  require('./012-office-staff'),
+  require('./013-positions'),
 ];

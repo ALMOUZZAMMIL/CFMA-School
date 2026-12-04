@@ -5,13 +5,18 @@ const crypto = require('crypto');
 const db = require('../db');
 const access = require('../access');
 const auth = require('../auth');
+const positions = require('../positions');
+
+// The assignment's teacher, or a position holder for progression (their section only).
+const canSee = (user, a, need) => !!a && ((user.role === 'teacher' && a.teacher_id === user.id)
+  || (positions.can(user, 'plans', need) && positions.sectionAllows(user, a.section_id)));
 const reports = require('../reports');
 const scanner = require('../scanner');
 const { Validator, int, str, isDate, isTime, weekday, addDays } = require('../util');
 
 const r = express.Router();
 // Router-level guard (defence in depth): every path below also checks its role itself.
-r.use('/progress', auth.requireRole('admin', 'teacher'));
+r.use('/progress', auth.requireTeacherOr('plans'));
 
 function allAssignments(yearId, { classId = null, teacherId = null } = {}) {
   return db.get().prepare(`SELECT ta.*, c.name AS class_name, c.level, c.section_id, c.year_id, s.name_en AS subject_en, s.name_fr AS subject_fr, u.full_name AS teacher_name
@@ -24,16 +29,18 @@ const STATES = ['far_behind', 'behind', 'on_track', 'ahead', 'not_submitted', 'n
 
 // Curriculum tracker: for every class and subject, where it should be on the chosen date,
 // where it actually is, and whether it is behind. Behind first.
-r.get('/progress', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/progress', auth.requireTeacherOr('plans'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
   const asOf = isDate(req.query.date) ? req.query.date : res.locals.today;
   const settings = db.getSettings();
   const classId = int(req.query.class);
   const teacherId = int(req.query.teacher);
-  const list = req.user.role === 'teacher'
+  const wide = positions.wide(req.user, 'plans');
+  const mine = wide ? positions.sectionClassIds(req.user, year.id) : null;
+  const list = !wide
     ? access.teacherAssignments(req.user.id, year.id).map((a) => ({ ...a, year_id: year.id }))
-    : allAssignments(year.id, { classId, teacherId });
+    : allAssignments(year.id, { classId, teacherId }).filter((a) => !mine || mine.has(a.class_id));
   const all = list.map((a) => {
     const p = reports.progressFor(a, asOf);
     return { a, p, status: reports.curriculumStatus(p, settings) };
@@ -43,7 +50,7 @@ r.get('/progress', auth.requireRole('admin', 'teacher'), (req, res) => {
   const rows = state === 'late' ? all.filter((x) => x.status === 'behind' || x.status === 'far_behind') : state ? all.filter((x) => x.status === state) : all;
   // Per teacher: how many of their classes are behind, and the worst delay.
   const byTeacher = [];
-  if (req.user.role === 'admin') {
+  if (wide) {
     const m = new Map();
     for (const x of all) {
       if (!m.has(x.a.teacher_id)) m.set(x.a.teacher_id, { id: x.a.teacher_id, name: x.a.teacher_name, total: 0, late: 0, far: 0, worst: 0, notSubmitted: 0 });
@@ -56,7 +63,7 @@ r.get('/progress', auth.requireRole('admin', 'teacher'), (req, res) => {
     }
     byTeacher.push(...[...m.values()].filter((t) => t.late).sort((a, b) => b.far - a.far || b.late - a.late || b.worst - a.worst));
   }
-  const classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id);
+  const classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id));
   const teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all();
   res.render('progress/list', {
     title: req.t('progress.title'), rows, counts, state, byTeacher, asOf, classes, teachers, q: req.query, total: all.length,
@@ -73,7 +80,7 @@ function nowTime(timezone) {
 // "Who should be teaching what, right now?" Every timetable slot of one day with the lesson
 // the progression sheet says should be taught, the lesson actually reached, and whether the
 // class was recorded as held.
-r.get('/progress/now', auth.requireRole('admin'), (req, res) => {
+r.get('/progress/now', auth.requireArea('plans'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
   const today = res.locals.today;
@@ -90,7 +97,8 @@ r.get('/progress/now', auth.requireRole('admin'), (req, res) => {
     JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
     LEFT JOIN class_sessions cs ON cs.slot_id = ts.id AND cs.date = @date
     WHERE c.year_id = @year AND t.start_date <= @date AND t.end_date >= @date AND ts.day_of_week = @dow
-    ORDER BY ts.start_time, c.name`).all({ year: year.id, date, dow: weekday(date) });
+    ORDER BY ts.start_time, c.name`).all({ year: year.id, date, dow: weekday(date) })
+    .filter((sl) => positions.sectionAllows(req.user, sl.section_id));
   // Did the teacher scan in for this lesson? (fingerprint scanner; nothing shown before it is in use)
   if (!closed && date <= today) scanner.recomputeDate(date);
   const scans = new Map(closed ? [] : scanner.board(date).map((b) => [b.id, b]));
@@ -127,15 +135,15 @@ function render(req, res, a, { errors = [], values = {}, status = 200 } = {}) {
   });
 }
 
-r.get('/progress/:aid', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/progress/:aid', auth.requireTeacherOr('plans'), (req, res) => {
   const a = access.assignment(int(req.params.aid));
-  if (!access.canManageAssignment(req.user, a)) return auth.notFound(req, res);
+  if (!canSee(req.user, a, 'view')) return auth.notFound(req, res);
   render(req, res, a);
 });
 
-r.post('/progress/:aid', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/progress/:aid', auth.requireTeacherOr('plans'), (req, res) => {
   const a = access.assignment(int(req.params.aid));
-  if (!access.canManageAssignment(req.user, a)) return auth.notFound(req, res);
+  if (!canSee(req.user, a, 'full')) return auth.notFound(req, res);
   const values = {
     client_uuid: str(req.body.client_uuid, 64) || null,
     lesson_id: int(req.body.lesson_id),

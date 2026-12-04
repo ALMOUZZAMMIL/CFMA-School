@@ -4,11 +4,12 @@ const express = require('express');
 const db = require('../db');
 const access = require('../access');
 const auth = require('../auth');
+const positions = require('../positions');
 const { int, str, isDate, addDays, toCsv } = require('../util');
 
 const r = express.Router();
 // Router-level guard (defence in depth): every path below also checks its role itself.
-r.use('/attendance', auth.requireRole('admin', 'teacher'));
+r.use('/attendance', auth.requireTeacherOr('attendance'));
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
 function classRow(id, yearId) {
@@ -26,12 +27,13 @@ function roster(classId) {
   return db.get().prepare(`SELECT st.* FROM enrollments e JOIN students st ON st.id = e.student_id WHERE e.class_id = ? ORDER BY st.full_name`).all(classId);
 }
 
-r.get('/attendance', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/attendance', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
-  const classes = req.user.role === 'admin'
-    ? db.get().prepare('SELECT * FROM classes WHERE year_id = ? ORDER BY name').all(year.id)
+  const mine = positions.sectionClassIds(req.user, year.id);
+  const classes = positions.wide(req.user, 'attendance')
+    ? db.get().prepare('SELECT * FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id))
     : db.get().prepare('SELECT DISTINCT c.* FROM classes c JOIN teaching_assignments ta ON ta.class_id = c.id WHERE ta.teacher_id = ? AND c.year_id = ? ORDER BY c.name').all(req.user.id, year.id);
   const countStmt = db.get().prepare(`SELECT COUNT(*) total, SUM(status='absent') absent, SUM(status='late') late,
     (SELECT COUNT(*) FROM enrollments WHERE class_id = @c) enrolled FROM attendance_records WHERE class_id = @c AND date = @d`);
@@ -39,10 +41,10 @@ r.get('/attendance', auth.requireRole('admin', 'teacher'), (req, res) => {
   res.render('attendance/index', { title: req.t('attendance.title'), rows, date });
 });
 
-r.get('/attendance/:classId', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/attendance/:classId', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   const cls = year && classRow(int(req.params.classId), year.id);
-  if (!cls || !access.canTakeAttendance(req.user, cls.id)) return auth.notFound(req, res);
+  if (!cls || !access.canTakeAttendance(req.user, cls.id, 'view')) return auth.notFound(req, res);
   const date = clampToYear(isDate(req.query.date) ? req.query.date : res.locals.today, year);
   const students = roster(cls.id);
   const existing = new Map(db.get().prepare(`SELECT ar.*, u.full_name AS recorded_by_name, u2.full_name AS updated_by_name FROM attendance_records ar
@@ -50,10 +52,10 @@ r.get('/attendance/:classId', auth.requireRole('admin', 'teacher'), (req, res) =
   const corrections = db.get().prepare(`SELECT COUNT(*) n FROM audit_log al JOIN attendance_records ar ON ar.id = al.entity_id
     WHERE al.entity = 'attendance' AND al.action = 'update' AND ar.class_id = ? AND ar.date = ?`).get(cls.id, date).n;
   const closure = db.get().prepare('SELECT * FROM closures WHERE ? BETWEEN start_date AND end_date LIMIT 1').get(date);
-  res.render('attendance/take', { title: req.t('attendance.title'), cls, date, students, existing, corrections, closure, statuses: STATUSES });
+  res.render('attendance/take', { title: req.t('attendance.title'), cls, date, students, existing, corrections, closure, statuses: STATUSES, canEdit: access.canTakeAttendance(req.user, cls.id) });
 });
 
-r.post('/attendance/:classId', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/attendance/:classId', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   const cls = year && classRow(int(req.params.classId), year.id);
   if (!cls || !access.canTakeAttendance(req.user, cls.id)) return auth.notFound(req, res);
@@ -108,10 +110,10 @@ r.post('/attendance/:classId', auth.requireRole('admin', 'teacher'), (req, res) 
 });
 
 // Who changed what, and when.
-r.get('/attendance/:classId/history', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/attendance/:classId/history', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   const cls = year && classRow(int(req.params.classId), year.id);
-  if (!cls || !access.canTakeAttendance(req.user, cls.id)) return auth.notFound(req, res);
+  if (!cls || !access.canTakeAttendance(req.user, cls.id, 'view')) return auth.notFound(req, res);
   const date = isDate(req.query.date) ? req.query.date : null;
   const rows = db.get().prepare(`SELECT al.*, u.full_name, st.full_name AS student_name, ar.date FROM audit_log al
     JOIN attendance_records ar ON ar.id = al.entity_id JOIN students st ON st.id = ar.student_id LEFT JOIN users u ON u.id = al.user_id
@@ -121,10 +123,10 @@ r.get('/attendance/:classId/history', auth.requireRole('admin', 'teacher'), (req
 });
 
 // Printable paper register for one week, so the school can keep working without devices.
-r.get('/attendance/:classId/print', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/attendance/:classId/print', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   const cls = year && classRow(int(req.params.classId), year.id);
-  if (!cls || !access.canTakeAttendance(req.user, cls.id)) return auth.notFound(req, res);
+  if (!cls || !access.canTakeAttendance(req.user, cls.id, 'view')) return auth.notFound(req, res);
   let start = clampToYear(isDate(req.query.week) ? req.query.week : res.locals.today, year);
   const dow = new Date(`${start}T00:00:00Z`).getUTCDay();
   start = addDays(start, dow === 0 ? -6 : 1 - dow);
@@ -135,10 +137,10 @@ r.get('/attendance/:classId/print', auth.requireRole('admin', 'teacher'), (req, 
   res.render('attendance/print', { title: req.t('attendance.registerTitle'), cls, days, students, marks, layout: 'print' });
 });
 
-r.get('/attendance/:classId/export.csv', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/attendance/:classId/export.csv', auth.requireTeacherOr('attendance'), (req, res) => {
   const year = res.locals.year;
   const cls = year && classRow(int(req.params.classId), year.id);
-  if (!cls || !access.canTakeAttendance(req.user, cls.id)) return auth.notFound(req, res);
+  if (!cls || !access.canTakeAttendance(req.user, cls.id, 'view')) return auth.notFound(req, res);
   const from = clampToYear(isDate(req.query.from) ? req.query.from : year.start_date, year);
   const to = clampToYear(isDate(req.query.to) ? req.query.to : year.end_date, year);
   const t = req.t;

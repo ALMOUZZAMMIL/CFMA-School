@@ -9,7 +9,7 @@ const { back } = require('./shared');
 const { skipImport } = require('../../school-import');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 /* ---------- School structure: years, terms, closures, sections, subjects, classes ---------- */
 
 r.get('/admin/structure', (req, res) => {

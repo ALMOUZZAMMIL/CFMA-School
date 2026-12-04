@@ -88,7 +88,8 @@
     "quickAdd": "Add",
     "scanner": "Fingerprint scanner",
     "myScans": "My scans",
-    "calendar": "School calendar"
+    "calendar": "School calendar",
+    "groupAdministration": "Administration"
   },
   "roles": {
     "admin": "Administrator",
@@ -1137,11 +1138,11 @@
     "clockAhead": "This scanner's clock seems {min} min ahead. Set the date and time on the device.",
     "howToConnect": "How to connect a ZKTeco scanner",
     "connect1": "Plug the scanner into the school network (cable to the router or switch) and give it power.",
-    "connect2": "On the scanner: Menu, Comm., Cloud Server Setting (or ADMS). Server address: the address of the portal computer on the school network, for example 192.168.1.10. Port: the portal's port (3000 unless changed). Turn off domain name and proxy.",
+    "connect2": "On the scanner: Menu, Comm., Cloud Server Setting (or ADMS). Server address: the address of the portal computer on the school network, for example 192.168.1.10. Port: the portal's port (3000 unless changed). Turn off domain name, proxy and HTTPS (the portal uses plain HTTP).",
     "connect3": "Restart the scanner. Within a minute it appears in the list above as 'Waiting for approval'. Check the serial number matches the sticker, then approve it.",
     "connect4": "No Cloud Server menu? Copy the attendance file to a USB stick each day and upload it below.",
     "pins": "Staff numbers",
-    "pinsHelp": "Type each teacher's number exactly as it was entered on the scanner (the 'User ID' when you enrolled their finger). Each number belongs to one teacher.",
+    "pinsHelp": "Type each person's number exactly as it was entered on the scanner (the 'User ID' when you enrolled their finger). Each number belongs to one person. Teachers come first, then administrators and the bursar. Tick Administration office for a teacher who also works in the office: their lessons stay as usual, and their office arrival and departure are counted separately.",
     "pin": "Staff number",
     "lastScan": "Last scan",
     "pinInvalid": "A staff number must be digits only (up to 9).",
@@ -1283,7 +1284,25 @@
       "done": "✓ Fingerprint taken",
       "failed": "Not taken (try again, or enrol on the scanner)"
     },
-    "noPinsYet": "No teacher has a scanner number yet. Give the numbers first:"
+    "noPinsYet": "No teacher has a scanner number yet. Give the numbers first:",
+    "person": "Name",
+    "staffTitle": "Administration office",
+    "staffHelp": "Administration office staff scan when they arrive and when they leave. This is counted separately: it never counts as lessons or teaching hours. A teacher who also works in the office keeps their lessons as usual.",
+    "noStaff": "Nobody from the administration office has a number on the scanner.",
+    "arrived": "Arrived",
+    "left": "Left",
+    "scansCount": "Scans",
+    "officeColumn": "Administration office",
+    "officeTab": "Office attendance",
+    "officeTitle": "Administration office attendance",
+    "officeHelp": "Days present at the office this month, with arrival (first scan of the day) and departure (last scan). Separate from lessons and teaching hours.",
+    "officeMonthLink": "See the month",
+    "alsoTeaches": "also teaches",
+    "daysPresent": "Days present",
+    "avgArrival": "Usual arrival",
+    "avgDeparture": "Usual departure",
+    "eachDay": "Each day",
+    "showDays": "Show the days"
   },
   "calendar": {
     "title": "School calendar",
@@ -1392,5 +1411,28 @@
     "mother": "Mother",
     "guardian": "Guardian",
     "other": "Other"
+  },
+  "positions": {
+    "title": "Position",
+    "p": {
+      "principal": "Principal",
+      "vice_principal": "Vice-principal",
+      "studies_director": "Director of studies",
+      "works_head": "Head of industrial works",
+      "daf": "Director of administration and finance",
+      "discipline": "Discipline master",
+      "secretary": "Secretary"
+    },
+    "none": "No position",
+    "noneAdmin": "No position set: full administrator rights, like the Principal",
+    "noPosition": "No position",
+    "section": "Section",
+    "wholeSchool": "Whole school",
+    "sectionHelp": "Needed for a Vice-principal or a Head of industrial works: they see and decide only for this section.",
+    "help": "The position decides which pages this person can open and change. A teacher keeps their own classes. The change applies at once: the person signs in again. There is only one Principal: giving the position to someone else takes it from the previous holder.",
+    "save": "Save position",
+    "saved": "Position saved.",
+    "sectionRequired": "Choose the section for this position.",
+    "notOwn": "Nobody changes their own position: ask the technical manager or the Principal."
   }
 }

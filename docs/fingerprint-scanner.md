@@ -28,7 +28,7 @@ When a teacher leaves the school, delete their fingerprint on the scanner itself
 2. **Connect the scanner** with a network cable to the school router or switch.
 3. **On the scanner**: Menu → Comm. → Cloud Server Setting. Server address = the address of the
    portal computer (for example `192.168.1.10`), port = the portal's port (`3000` unless changed).
-   Turn off "domain name" and "proxy". Restart the scanner.
+   Turn off "domain name", "proxy" and "HTTPS". Restart the scanner.
 4. **In the portal**: Administration → *Fingerprint scanner* → *Scanner set-up*. Within a minute
    the scanner appears as "Waiting for approval". Check the serial number against the sticker and
    click **Approve**. Optionally type its address in "Only from address".
@@ -37,6 +37,23 @@ When a teacher leaves the school, delete their fingerprint on the scanner itself
 6. Give the scanner's admin menu a password, so teachers cannot enrol other fingers or change the clock.
 
 Check the scanner's date and time. If its clock runs ahead, the set-up page shows a warning.
+
+## Administration office
+
+Administration staff scan when they arrive and when they leave. This is counted separately from
+lessons and never as teaching hours.
+
+- **Staff who do not teach** (principal, bursar...): give them an account (*Accounts*) with the
+  role *Administrator* or *Bursar* (switch it off if they should not sign in). They appear in
+  *Scanner set-up → Staff numbers* after the teachers.
+- **A teacher who also works in the office** (for example a dean who teaches a few classes):
+  keep their teacher account and tick **Administration office** next to their name in *Staff
+  numbers*. Their lessons are matched exactly as before, and their office arrival and departure
+  are counted as well.
+
+*Give numbers automatically* and *Enrol fingerprint* work for everyone. The board shows today's
+office arrivals and departures; the **Office attendance** tab shows each month: days present,
+usual arrival and departure, and each day (arrival = first scan, departure = last scan).
 
 ## Without a network: USB file
 

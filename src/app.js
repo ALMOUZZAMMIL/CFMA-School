@@ -10,6 +10,7 @@ const migrate = require('./migrate');
 const auth = require('./auth');
 const brand = require('./brand');
 const nav = require('./nav');
+const positions = require('./positions');
 const { translator, formatters, LANGS } = require('./i18n');
 const { todayIn } = require('./util');
 const APP_VERSION = require('../package.json').version;
@@ -98,6 +99,14 @@ function createApp() {
     res.locals.fmt = fmt;
     res.locals.lang = lang;
     res.locals.user = req.user;
+    // What the signed-in person's position lets them do (see positions.js): can('plans', 'approve').
+    res.locals.can = (area, need) => positions.can(req.user, area, need);
+    res.locals.positionOf = () => positions.positionOf(req.user);
+    // What shows under the person's name: their position, or "Technical manager", else their role.
+    res.locals.myTitle = req.user ? [
+      req.user.position ? t(`positions.p.${req.user.position}`) : null,
+      req.user.role === 'admin' && req.user.is_technical ? t('admin.technical') : null,
+    ].filter(Boolean).join(' · ') || t(`roles.${req.user.role}`) : '';
     res.locals.settings = settings;
     res.locals.today = todayIn(settings.timezone);
     res.locals.path = req.path;
@@ -121,9 +130,9 @@ function createApp() {
     res.locals.nav = null;
     if (req.user && !req.user.must_change_password) {
       const counts = { unread: res.locals.unread };
-      if (req.user.role === 'admin') counts.requests = db.get().prepare("SELECT COUNT(*) n FROM access_requests WHERE status = 'pending'").get().n;
-      if (req.user.role === 'admin') counts.planRequests = db.get().prepare("SELECT COUNT(*) n FROM plan_change_requests WHERE status = 'pending'").get().n;
-      res.locals.nav = nav.build(req.user.role, req.path, counts, { technical: !!req.user.is_technical });
+      if (positions.can(req.user, 'requests', 'full')) counts.requests = db.get().prepare("SELECT COUNT(*) n FROM access_requests WHERE status = 'pending'").get().n;
+      if (positions.can(req.user, 'plans', 'approve')) counts.planRequests = db.get().prepare("SELECT COUNT(*) n FROM plan_change_requests WHERE status = 'pending'").get().n;
+      res.locals.nav = nav.build(req.user, req.path, counts);
     }
     req.t = t;
     next();

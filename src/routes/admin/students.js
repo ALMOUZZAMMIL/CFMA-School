@@ -8,7 +8,7 @@ const { Validator, int, str } = require('../../util');
 const { back, createUser, validUsername } = require('./shared');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 /* ---------- Students, enrolment and guardians ---------- */
 
 r.get('/admin/students', (req, res) => {

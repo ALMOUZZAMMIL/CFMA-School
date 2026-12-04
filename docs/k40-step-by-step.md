@@ -149,7 +149,9 @@ school computer at the same address.
 4. **Server Address**: the school computer's address, for example `192.168.1.10`.
 5. **Server Port**: `3000`.
 6. **Enable Proxy Server**: off.
-7. Save, then restart the scanner (switch off and on).
+7. **HTTPS** (if shown): **off**. The portal on the school computer uses plain HTTP; with HTTPS on,
+   the scans never arrive.
+8. Save, then restart the scanner (switch off and on).
 
 **No *Cloud Server Setting* menu?** ADMS is an option on the K40 Pro. Ask the seller to enable it
 or update the firmware. Until then, skip steps 8 and 9 and use the USB stick every day (see
@@ -173,6 +175,18 @@ already there, and already on the scanner.)
 2. Next to each teacher, type the **User ID** from your list in step 4 (`101`, `102`...). Save.
 3. Scans the scanner sent before you typed a number are not lost: they appear under
    *Scans received with numbers no teacher has yet*, and are given to the teacher as soon as you type the number.
+
+**Administration office.** Administration staff scan when they arrive and when they leave; it is
+counted apart from lessons, never as teaching hours.
+
+- Staff who do not teach: in **Accounts**, create an account with the role *Administrator* or
+  *Bursar* (switch it off if they will not sign in). They appear in **Staff numbers** after the
+  teachers.
+- A teacher who also works in the office: tick **Administration office** next to their name in
+  **Staff numbers**. Their lessons stay as usual; their office arrival and departure are counted too.
+
+Give them a number and enrol their finger the same way. See the month in the **Office
+attendance** tab.
 
 ### 11. Test the whole chain
 
@@ -221,7 +235,7 @@ after each upload, so upload at least once a day (for example after the last les
 
 | What you see | What to check |
 | --- | --- |
-| Scanner never appears in *Scanners* | Is the portal running? Does `ping` work (step 6)? Does the phone test work (step 7, firewall)? Is the server address/port right (step 8)? Restart the scanner. |
+| Scanner never appears in *Scanners* | Is the portal running? Does `ping` work (step 6)? Does the phone test work (step 7, firewall)? Is the server address/port right and HTTPS off (step 8)? Restart the scanner. |
 | It appeared once, then *Last contact* stops updating | The school computer changed address (reserve it, step 6) or went to sleep (set Windows *Sleep* to *Never*). |
 | Scans arrive but show under *Scans with no lesson* | The staff number is not typed for that teacher (step 10), or the scan is outside any lesson of the timetable. |
 | Lessons show late although the teacher was on time | The scanner's clock is wrong: fix it (step 2). |

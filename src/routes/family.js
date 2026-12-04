@@ -52,7 +52,7 @@ r.get('/students/:id', (req, res) => {
       WHERE ta.class_id = ? ORDER BY s.name_en`).all(cls.id);
     progress = list.map((a) => ({ a, p: reports.progressFor(a, res.locals.today) }));
   }
-  const guardians = req.user.role === 'admin' ? db.get().prepare(`SELECT u.id, u.full_name, u.phone, g.relationship FROM guardians g JOIN users u ON u.id = g.parent_user_id WHERE g.student_id = ?`).all(id) : [];
+  const guardians = require('../positions').can(req.user, 'students') ? db.get().prepare(`SELECT u.id, u.full_name, u.phone, g.relationship FROM guardians g JOIN users u ON u.id = g.parent_user_id WHERE g.student_id = ?`).all(id) : [];
   res.render('students/view', { title: st.full_name, st, cls, attendance, summary, progress, showAttendance, showProgress, guardians });
 });
 

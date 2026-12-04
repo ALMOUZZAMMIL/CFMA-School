@@ -166,6 +166,26 @@ function requireRole(...roles) {
   };
 }
 
+// School positions (see positions.js): the user needs at least this level on this area.
+function requireArea(area, need = 'view') {
+  const positions = require('./positions');
+  return (req, res, next) => {
+    if (!req.user) return res.redirect('/login');
+    if (!positions.can(req.user, area, need)) return forbidden(req, res);
+    next();
+  };
+}
+
+// A teacher (for their own classes), or someone whose position opens this area.
+function requireTeacherOr(area, need = 'view') {
+  const positions = require('./positions');
+  return (req, res, next) => {
+    if (!req.user) return res.redirect('/login');
+    if (req.user.role !== 'teacher' && !positions.can(req.user, area, need)) return forbidden(req, res);
+    next();
+  };
+}
+
 // The technical side of the app (updates, logo and colours): only an administrator marked as
 // technical manager, usually the person who installed and maintains the app.
 function requireTechnical(req, res, next) {
@@ -190,7 +210,7 @@ const pruneAttempts = (now) => guard.prune(now);
 
 module.exports = {
   hashPassword, verifyPassword, DUMMY_HASH, createSession, destroySession, setSessionCookie, clearSessionCookie,
-  loadSession, csrfProtect, ensureAnonCsrf, requireLogin, requireRole, requireTechnical, forbidden, notFound,
+  loadSession, csrfProtect, ensureAnonCsrf, requireLogin, requireRole, requireArea, requireTeacherOr, requireTechnical, forbidden, notFound,
   pruneAttempts, cookieOptions,
   parseDbTime, dbTime, idleLimitMs, maxLifetimeMs,
 };

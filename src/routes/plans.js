@@ -9,6 +9,7 @@ const express = require('express');
 const { groupPlans } = require('../class-groups');
 const db = require('../db');
 const auth = require('../auth');
+const positions = require('../positions');
 const lock = require('../plan-lock');
 const days = require('../school-days');
 const { Validator, int, str, isDate, parseCsv } = require('../util');
@@ -16,7 +17,7 @@ const { Validator, int, str, isDate, parseCsv } = require('../util');
 const r = express.Router();
 // Router-level guard (defence in depth): every path below also checks its role itself, and
 // every change checks the sheet's lock state (lock.state).
-r.use('/plans', auth.requireRole('admin', 'teacher'));
+r.use('/plans', auth.requireTeacherOr('plans'));
 
 function lists(yearId) {
   return {
@@ -46,25 +47,27 @@ function renderList(req, res, { errors = [], values = {}, status = 200 } = {}) {
       (SELECT COUNT(*) FROM plan_chapters ch WHERE ch.plan_id = p.id) AS chapters,
       (SELECT COUNT(*) FROM plan_lessons l JOIN plan_chapters ch ON ch.id = l.chapter_id WHERE ch.plan_id = p.id) AS lessons
     FROM plans p JOIN sections se ON se.id = p.section_id JOIN subjects s ON s.id = p.subject_id
-    WHERE p.year_id = ? AND (? IS NULL OR p.section_id = ?) ORDER BY CASE se.code WHEN 'ANG' THEN 1 WHEN 'GEN' THEN 2 WHEN 'TECH' THEN 3 ELSE 4 END, se.id, p.level, s.name_fr`).all(year.id, sectionId, sectionId);
+    WHERE p.year_id = ? AND (? IS NULL OR p.section_id = ?) ORDER BY CASE se.code WHEN 'ANG' THEN 1 WHEN 'GEN' THEN 2 WHEN 'TECH' THEN 3 ELSE 4 END, se.id, p.level, s.name_fr`).all(year.id, sectionId, sectionId)
+    .filter((p) => !positions.wide(req.user, 'plans') || positions.sectionAllows(req.user, p.section_id) || req.user.role === 'teacher');
   const mine = req.user.role === 'teacher' ? teacherSheets(req.user.id, year.id) : [];
-  const pendingRequests = req.user.role === 'admin' ? lock.pendingCount() : 0;
+  const pendingRequests = positions.can(req.user, 'plans', 'approve') ? lock.pendingCount() : 0;
   res.status(status).render('plans/list', { title: req.t('plans.title'), lockNow: lock.nowUtc(), openTerms: lock.openTerms(year.id, res.locals.today), windowsLimited: lock.windowsDefined(year.id), rows, groups: groupPlans(rows), sectionId, mine, pendingRequests, ...lists(year.id), errors, values });
 }
 
-r.get('/plans', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/plans', auth.requireTeacherOr('plans'), (req, res) => {
   if (!res.locals.year) return res.redirect('/');
   renderList(req, res);
 });
 
 // A new sheet starts as a draft. Teachers may only start one for a subject and level they teach.
-r.post('/plans', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans', auth.requireTeacherOr('plans'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
   const values = { section_id: int(req.body.section_id), level: str(req.body.level, 60), subject_id: int(req.body.subject_id), title: str(req.body.title, 200) };
   const v = new Validator().required(values.section_id, 'section_id').required(values.level, 'level').required(values.subject_id, 'subject_id');
-  if (v.ok && req.user.role === 'teacher' && !lock.teaches(req.user.id, { ...values, year_id: year.id })) return auth.forbidden(req, res);
-  if (v.ok && req.user.role === 'teacher' && lock.windowsDefined(year.id) && !lock.openTerms(year.id, res.locals.today).length) {
+  const head = positions.can(req.user, 'plans', 'approve') && positions.sectionAllows(req.user, values.section_id);
+  if (v.ok && !head && !lock.teaches(req.user.id, { ...values, year_id: year.id })) return auth.forbidden(req, res);
+  if (v.ok && !head && lock.windowsDefined(year.id) && !lock.openTerms(year.id, res.locals.today).length) {
     res.flash('error', 'plans.win.closedNow');
     return res.redirect('/plans');
   }
@@ -84,22 +87,23 @@ r.post('/plans', auth.requireRole('admin', 'teacher'), (req, res) => {
 /* ---------- Change requests (administration) ---------- */
 
 function loadRequest(id) {
-  return db.get().prepare(`SELECT pr.*, u.full_name AS requester, p.title AS plan_title, p.edit_until, p.edit_user_id, p.status AS plan_status, d.full_name AS decider
+  return db.get().prepare(`SELECT pr.*, u.full_name AS requester, p.title AS plan_title, p.section_id AS plan_section_id, p.edit_until, p.edit_user_id, p.status AS plan_status, d.full_name AS decider
     FROM plan_change_requests pr JOIN plans p ON p.id = pr.plan_id JOIN users u ON u.id = pr.requested_by LEFT JOIN users d ON d.id = pr.decided_by
     WHERE pr.id = ?`).get(id);
 }
 
-r.get('/plans/requests', auth.requireRole('admin'), (req, res) => {
-  const base = `SELECT pr.*, u.full_name AS requester, p.title AS plan_title, p.level, p.edit_until, p.edit_user_id, d.full_name AS decider
+r.get('/plans/requests', auth.requireArea('plans', 'approve'), (req, res) => {
+  const base = `SELECT pr.*, u.full_name AS requester, p.title AS plan_title, p.level, p.section_id, p.edit_until, p.edit_user_id, d.full_name AS decider
     FROM plan_change_requests pr JOIN plans p ON p.id = pr.plan_id JOIN users u ON u.id = pr.requested_by LEFT JOIN users d ON d.id = pr.decided_by`;
-  const pending = db.get().prepare(`${base} WHERE pr.status = 'pending' ORDER BY pr.created_at, pr.id`).all();
-  const recent = db.get().prepare(`${base} WHERE pr.status != 'pending' ORDER BY COALESCE(pr.decided_at, pr.created_at) DESC, pr.id DESC LIMIT 50`).all();
+  const ok = (x) => positions.sectionAllows(req.user, x.section_id);
+  const pending = db.get().prepare(`${base} WHERE pr.status = 'pending' ORDER BY pr.created_at, pr.id`).all().filter(ok);
+  const recent = db.get().prepare(`${base} WHERE pr.status != 'pending' ORDER BY COALESCE(pr.decided_at, pr.created_at) DESC, pr.id DESC LIMIT 50`).all().filter(ok);
   res.render('plans/requests', { title: req.t('plans.requestsTitle'), pending, recent, now: lock.nowUtc(), windowHours: Number(db.getSettings().plan_edit_window_hours) || 48 });
 });
 
-r.post('/plans/requests/:rid/approve', auth.requireRole('admin'), (req, res) => {
+r.post('/plans/requests/:rid/approve', auth.requireArea('plans', 'approve'), (req, res) => {
   const rq = loadRequest(int(req.params.rid));
-  if (!rq) return auth.notFound(req, res);
+  if (!rq || !positions.sectionAllows(req.user, rq.plan_section_id)) return auth.notFound(req, res);
   if (rq.status !== 'pending') { res.flash('error', 'plans.requestDone'); return res.redirect('/plans/requests'); }
   const hours = int(req.body.hours) || Number(db.getSettings().plan_edit_window_hours) || 48;
   if (hours < 1 || hours > 336) { res.flash('error', 'validation.checkFields'); return res.redirect('/plans/requests'); }
@@ -118,9 +122,9 @@ r.post('/plans/requests/:rid/approve', auth.requireRole('admin'), (req, res) => 
   res.redirect('/plans/requests');
 });
 
-r.post('/plans/requests/:rid/reject', auth.requireRole('admin'), (req, res) => {
+r.post('/plans/requests/:rid/reject', auth.requireArea('plans', 'approve'), (req, res) => {
   const rq = loadRequest(int(req.params.rid));
-  if (!rq) return auth.notFound(req, res);
+  if (!rq || !positions.sectionAllows(req.user, rq.plan_section_id)) return auth.notFound(req, res);
   if (rq.status !== 'pending') { res.flash('error', 'plans.requestDone'); return res.redirect('/plans/requests'); }
   const note = str(req.body.note, 1000);
   if (!note) { res.flash('error', 'plans.rejectNeedsNote'); return res.redirect('/plans/requests'); }
@@ -178,14 +182,14 @@ function editable(req, res, plan, back, { termId, lesson } = {}) {
   return false;
 }
 
-r.get('/plans/:id', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.get('/plans/:id', auth.requireTeacherOr('plans'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
   if (!plan) return auth.notFound(req, res);
   renderPlan(req, res, plan);
 });
 
 // "Submit and lock": first submission of a draft, or the end of an edit window.
-r.post('/plans/:id/submit', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/:id/submit', auth.requireTeacherOr('plans'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
   if (!plan) return auth.notFound(req, res);
   const st = stateOf(req, res, plan);
@@ -235,9 +239,9 @@ r.post('/plans/:id/requests', auth.requireRole('teacher'), (req, res) => {
 });
 
 // The administration opens a locked sheet for itself (the change is still recorded and timed).
-r.post('/plans/:id/reopen', auth.requireRole('admin'), (req, res) => {
+r.post('/plans/:id/reopen', auth.requireArea('plans', 'approve'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
-  if (!plan) return auth.notFound(req, res);
+  if (!plan || !positions.sectionAllows(req.user, plan.section_id)) return auth.notFound(req, res);
   const reason = str(req.body.reason, 1000);
   if (plan.status !== 'locked') return res.redirect(`/plans/${plan.id}`);
   if (!reason || reason.length < 5) { res.flash('error', 'plans.requestNeedsReason'); return res.redirect(`/plans/${plan.id}#reopen`); }
@@ -251,9 +255,9 @@ r.post('/plans/:id/reopen', auth.requireRole('admin'), (req, res) => {
 });
 
 // The administration closes an edit window early, whoever it was opened for.
-r.post('/plans/:id/close-window', auth.requireRole('admin'), (req, res) => {
+r.post('/plans/:id/close-window', auth.requireArea('plans', 'approve'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
-  if (!plan) return auth.notFound(req, res);
+  if (!plan || !positions.sectionAllows(req.user, plan.section_id)) return auth.notFound(req, res);
   if (plan.edit_until) {
     db.get().transaction(() => {
       db.get().prepare('UPDATE plans SET edit_until = NULL, edit_user_id = NULL WHERE id = ?').run(plan.id);
@@ -265,7 +269,7 @@ r.post('/plans/:id/close-window', auth.requireRole('admin'), (req, res) => {
   res.redirect(`/plans/${plan.id}`);
 });
 
-r.post('/plans/:id/chapters', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/:id/chapters', auth.requireTeacherOr('plans'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
   const termId = int(req.body.term_id);
   if (!editable(req, res, plan, null, { termId })) return;
@@ -289,7 +293,7 @@ function lessonInput(body) {
   return { ok, title, plannedDate, hours, durMin: range ? range[0] : null, durMax: range ? range[1] : null };
 }
 
-r.post('/plans/chapters/:cid/lessons', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/chapters/:cid/lessons', auth.requireTeacherOr('plans'), (req, res) => {
   const ch = db.get().prepare('SELECT * FROM plan_chapters WHERE id = ?').get(int(req.params.cid));
   if (!ch) return auth.notFound(req, res);
   const plan = loadPlan(ch.plan_id);
@@ -310,7 +314,7 @@ function loadLesson(id) {
     FROM plan_lessons l JOIN plan_chapters ch ON ch.id = l.chapter_id WHERE l.id = ?`).get(id);
 }
 
-r.post('/plans/lessons/:lid', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/lessons/:lid', auth.requireTeacherOr('plans'), (req, res) => {
   const l = loadLesson(int(req.params.lid));
   if (!l) return auth.notFound(req, res);
   const plan = loadPlan(l.plan_id);
@@ -327,7 +331,7 @@ r.post('/plans/lessons/:lid', auth.requireRole('admin', 'teacher'), (req, res) =
   res.redirect(`/plans/${l.plan_id}#ch-${l.chapter_id}`);
 });
 
-r.post('/plans/lessons/:lid/delete', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/lessons/:lid/delete', auth.requireTeacherOr('plans'), (req, res) => {
   const l = loadLesson(int(req.params.lid));
   if (!l) return auth.notFound(req, res);
   const plan = loadPlan(l.plan_id);
@@ -342,7 +346,7 @@ r.post('/plans/lessons/:lid/delete', auth.requireRole('admin', 'teacher'), (req,
   res.redirect(`/plans/${l.plan_id}#ch-${l.chapter_id}`);
 });
 
-r.post('/plans/chapters/:cid/delete', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/chapters/:cid/delete', auth.requireTeacherOr('plans'), (req, res) => {
   const ch = db.get().prepare('SELECT * FROM plan_chapters WHERE id = ?').get(int(req.params.cid));
   if (!ch) return auth.notFound(req, res);
   const plan = loadPlan(ch.plan_id);
@@ -359,7 +363,7 @@ r.post('/plans/chapters/:cid/delete', auth.requireRole('admin', 'teacher'), (req
 });
 
 // Works out the lesson dates from their durations, skipping weekends, holidays and exam periods.
-r.post('/plans/:id/schedule', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/:id/schedule', auth.requireTeacherOr('plans'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
   if (!plan) return auth.notFound(req, res);
   const st = stateOf(req, res, plan);
@@ -376,7 +380,9 @@ r.post('/plans/:id/schedule', auth.requireRole('admin', 'teacher'), (req, res) =
 });
 
 // Upload windows: for each term, the dates during which teachers may upload or complete their sheet.
-r.post('/plans/windows', auth.requireRole('admin'), (req, res) => {
+r.post('/plans/windows', auth.requireArea('plans', 'approve'), (req, res) => {
+  // Upload windows are for the whole school: not for a position limited to one section.
+  if (positions.sectionLimit(req.user) !== null) return auth.forbidden(req, res);
   const year = res.locals.year;
   if (!year) return res.redirect('/plans');
   const terms = db.get().prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(year.id);
@@ -408,7 +414,7 @@ function normDate(s) {
 }
 
 // CSV import: chapter, lesson, planned date, planned hours, term name (optional). Lines are appended.
-r.post('/plans/:id/import', auth.requireRole('admin', 'teacher'), (req, res) => {
+r.post('/plans/:id/import', auth.requireTeacherOr('plans'), (req, res) => {
   const plan = loadPlan(int(req.params.id));
   if (!plan) return auth.notFound(req, res);
   const st = stateOf(req, res, plan);

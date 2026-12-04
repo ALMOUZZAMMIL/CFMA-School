@@ -8,7 +8,7 @@ const { Validator, int, str } = require('../../util');
 const { back, createUser, validUsername, EMAIL, emailTaken } = require('./shared');
 
 const r = express.Router();
-r.use('/admin', auth.requireRole('admin'));
+r.use('/admin', require('./shared').adminGuard);
 /* ---------- Access requests (public "Request an account" and "Forgot password") ---------- */
 
 function suggestUsername(name) {

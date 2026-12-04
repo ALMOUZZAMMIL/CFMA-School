@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<div class="page-head"><h1><%= t('announcements.title') %></h1><% if (user.role === 'admin') { %><a class="btn btn-primary" href="/announcements/manage"><%= t('announcements.manageTitle') %></a><% } %></div>
+<div class="page-head"><h1><%= t('announcements.title') %></h1><% if (can('announcements', 'full')) { %><a class="btn btn-primary" href="/announcements/manage"><%= t('announcements.manageTitle') %></a><% } %></div>
 <% if (!rows.length) { %><div class="empty"><p><%= t('announcements.empty') %></p></div><% } else { %>
 <% rows.forEach(function (a) { var title = lang === 'en' ? (a.title_en || a.title_fr) : (a.title_fr || a.title_en); var body = lang === 'en' ? (a.body_en || a.body_fr) : (a.body_fr || a.body_en); %>
 <article class="card announcement">
