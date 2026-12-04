@@ -188,12 +188,18 @@ y sont déjà, et déjà sur le lecteur.)
    *Pointages reçus avec des numéros qu'aucun enseignant n'a encore*, et sont attribués à
    l'enseignant dès que vous tapez son numéro.
 
-**Personnel administratif** (proviseur, censeurs, intendant...) : il peut aussi pointer. Dans
-**Comptes**, créez un compte pour chacun avec le rôle *Administrateur* ou *Intendant*
-(désactivez-le s'il ne doit pas se connecter). Ils apparaissent alors dans **Numéros du
-personnel** après les enseignants : donnez-leur un numéro et enregistrez leur empreinte de la
-même façon. Leurs pointages s'affichent sous **Personnel administratif** dans le tableau
-(arrivée et départ) et ne comptent jamais comme heures d'enseignement.
+**Administration.** Le personnel de l'administration pointe à l'arrivée et au départ ; c'est
+compté à part des cours, jamais comme heures d'enseignement.
+
+- Personnel qui n'enseigne pas : dans **Comptes**, créez un compte avec le rôle *Administrateur*
+  ou *Intendant* (désactivez-le s'il ne doit pas se connecter). Il apparaît dans **Numéros du
+  personnel** après les enseignants.
+- Enseignant qui travaille aussi à l'administration : cochez **Administration** à côté de son
+  nom dans **Numéros du personnel**. Ses cours restent comme d'habitude ; son arrivée et son
+  départ à l'administration sont aussi comptés.
+
+Donnez-leur un numéro et enregistrez leur empreinte de la même façon. Le mois s'affiche dans
+l'onglet **Présence à l'administration**.
 
 ### 11. Tester toute la chaîne
 

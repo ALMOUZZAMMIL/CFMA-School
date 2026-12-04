@@ -38,14 +38,22 @@ When a teacher leaves the school, delete their fingerprint on the scanner itself
 
 Check the scanner's date and time. If its clock runs ahead, the set-up page shows a warning.
 
-## Administration staff
+## Administration office
 
-Staff who do not teach (principal, deans, bursar...) can scan too. Give them an account (*Accounts*)
-with the role *Administrator* or *Bursar* (switch the account off if they should not sign in).
-They then appear in *Scanner set-up → Staff numbers* after the teachers: *Give numbers
-automatically* numbers them after the teachers, and *Enrol fingerprint* works the same way.
-Their scans show on the board under *Administration staff* (arrival = first scan of the day,
-departure = last scan). They are never matched to lessons and never count as teaching hours.
+Administration staff scan when they arrive and when they leave. This is counted separately from
+lessons and never as teaching hours.
+
+- **Staff who do not teach** (principal, bursar...): give them an account (*Accounts*) with the
+  role *Administrator* or *Bursar* (switch it off if they should not sign in). They appear in
+  *Scanner set-up → Staff numbers* after the teachers.
+- **A teacher who also works in the office** (for example a dean who teaches a few classes):
+  keep their teacher account and tick **Administration office** next to their name in *Staff
+  numbers*. Their lessons are matched exactly as before, and their office arrival and departure
+  are counted as well.
+
+*Give numbers automatically* and *Enrol fingerprint* work for everyone. The board shows today's
+office arrivals and departures; the **Office attendance** tab shows each month: days present,
+usual arrival and departure, and each day (arrival = first scan, departure = last scan).
 
 ## Without a network: USB file
 

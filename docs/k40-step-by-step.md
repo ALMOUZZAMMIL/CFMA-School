@@ -176,11 +176,17 @@ already there, and already on the scanner.)
 3. Scans the scanner sent before you typed a number are not lost: they appear under
    *Scans received with numbers no teacher has yet*, and are given to the teacher as soon as you type the number.
 
-**Administration staff** (principal, deans, bursar...) can scan too. In **Accounts**, create an
-account for each with the role *Administrator* or *Bursar* (switch it off if they will not sign
-in). They then appear in **Staff numbers** after the teachers: give them a number and enrol
-their finger the same way. Their scans show under **Administration staff** on the board (arrival
-and departure) and never count as teaching hours.
+**Administration office.** Administration staff scan when they arrive and when they leave; it is
+counted apart from lessons, never as teaching hours.
+
+- Staff who do not teach: in **Accounts**, create an account with the role *Administrator* or
+  *Bursar* (switch it off if they will not sign in). They appear in **Staff numbers** after the
+  teachers.
+- A teacher who also works in the office: tick **Administration office** next to their name in
+  **Staff numbers**. Their lessons stay as usual; their office arrival and departure are counted too.
+
+Give them a number and enrol their finger the same way. See the month in the **Office
+attendance** tab.
 
 ### 11. Test the whole chain
 

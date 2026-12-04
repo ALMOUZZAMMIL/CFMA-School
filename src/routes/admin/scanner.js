@@ -30,7 +30,7 @@ function setupData() {
     devices: d.prepare('SELECT * FROM scan_devices ORDER BY status = \'pending\' DESC, name').all(),
     // Every teacher, then the administration and bursar staff, including those without a portal
     // login: scanning does not need one.
-    teachers: d.prepare(`SELECT u.id, u.full_name, u.role, u.scanner_pin, u.active,
+    teachers: d.prepare(`SELECT u.id, u.full_name, u.role, u.scanner_pin, u.active, u.office_staff,
         (SELECT MAX(scanned_at) FROM scans WHERE user_id = u.id) AS last_scan
       FROM users u WHERE u.${scanner.STAFF_SQL} ORDER BY u.role != 'teacher', u.full_name`).all(),
     onScanner: sync.stateByTeacher(),
@@ -74,7 +74,7 @@ r.post('/admin/scanner/devices/:id', (req, res) => {
 // Staff numbers: one field per teacher, "pin_<user id>".
 r.post('/admin/scanner/pins', (req, res) => {
   const d = db.get();
-  const teachers = d.prepare(`SELECT id, full_name, scanner_pin FROM users WHERE ${scanner.STAFF_SQL}`).all();
+  const teachers = d.prepare(`SELECT id, full_name, role, scanner_pin, office_staff FROM users WHERE ${scanner.STAFF_SQL}`).all();
   const wanted = new Map();
   for (const tch of teachers) {
     const v = str(req.body[`pin_${tch.id}`], 9).replace(/^0+(?=\d)/, '');
@@ -90,6 +90,16 @@ r.post('/admin/scanner/pins', (req, res) => {
   let changed = 0;
   const changedIds = [];
   d.transaction(() => {
+    // A teacher who also works in the administration office: office arrival and departure are
+    // counted too, separately from lessons.
+    for (const tch of teachers) {
+      if (tch.role !== 'teacher') continue;
+      const office = req.body[`office_${tch.id}`] === '1' ? 1 : 0;
+      if (office === tch.office_staff) continue;
+      d.prepare('UPDATE users SET office_staff = ? WHERE id = ?').run(office, tch.id);
+      db.audit({ entity: 'user', entityId: tch.id, action: 'office_staff', userId: req.user.id, before: { office_staff: tch.office_staff }, after: { office_staff: office } });
+      changed++;
+    }
     // Clear first, so two teachers can swap numbers in one save.
     for (const tch of teachers) if ((tch.scanner_pin || null) !== wanted.get(tch.id)) d.prepare('UPDATE users SET scanner_pin = NULL WHERE id = ?').run(tch.id);
     for (const tch of teachers) {
@@ -190,9 +200,19 @@ r.get('/admin/scanner/board', (req, res) => {
   const counts = {};
   for (const row of rows) counts[row.state] = (counts[row.state] || 0) + 1;
   res.render('admin/scan-board', {
-    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), staff: scanner.staffDay(date), devices, scansArriving: scanner.scansArriving(),
+    title: req.t('scanner.boardTitle'), date, rows, counts, corrections, review, unmatched: scanner.unmatched(date), office: scanner.officeDay(date), devices, scansArriving: scanner.scansArriving(),
     rules: scanner.rules(),
   });
+});
+
+/* ---------- Administration office attendance ---------- */
+
+// Office arrivals and departures of a month, per person. Separate from lessons and teaching hours.
+r.get('/admin/scanner/office', (req, res) => {
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : res.locals.today.slice(0, 7);
+  const [y, m] = month.split('-').map(Number);
+  const shift = (n) => { const x = new Date(Date.UTC(y, m - 1 + n, 1)); return x.toISOString().slice(0, 7); };
+  res.render('admin/scan-office', { title: req.t('scanner.officeTitle'), month, rows: scanner.officeMonth(month), prevMonth: shift(-1), nextMonth: shift(1) });
 });
 
 /* ---------- Class day calendar ---------- */

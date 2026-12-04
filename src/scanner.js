@@ -10,10 +10,12 @@ const db = require('./db');
 const { weekday, isDate, demoClock } = require('./util');
 
 // People who can have a number on the scanner. Only teachers' scans are matched to lessons and
-// count as teaching hours; the other staff (administration, bursar) only have their arrival and
-// departure recorded (staffDay).
+// count as teaching hours. The administration office staff (administrators, the bursar, and
+// teachers marked office_staff) also have their office arrival and departure counted
+// (officeDay, officeMonth), separately from lessons.
 const STAFF_ROLES = ['teacher', 'admin', 'bursar'];
 const STAFF_SQL = `role IN (${STAFF_ROLES.map((r) => `'${r}'`).join(', ')})`;
+const OFFICE_SQL = "(role IN ('admin', 'bursar') OR (role = 'teacher' AND office_staff = 1))";
 
 const RULE_KEYS = {
   grace: 'scanner_grace_min',
@@ -302,7 +304,7 @@ function lessonsFor({ userId, date }) { return board(date, userId); }
 function unmatched(date) {
   const d = db.get();
   const settings = db.getSettings();
-  const all = d.prepare(`SELECT sc.*, u.full_name, u.role AS user_role, dv.name AS device_name, dv.status AS device_status FROM scans sc
+  const all = d.prepare(`SELECT sc.*, u.full_name, u.role AS user_role, u.office_staff, dv.name AS device_name, dv.status AS device_status FROM scans sc
     LEFT JOIN users u ON u.id = sc.user_id LEFT JOIN scan_devices dv ON dv.id = sc.device_id
     WHERE sc.scanned_at >= ? AND sc.scanned_at < ? AND sc.id NOT IN (SELECT scan_id FROM scan_dismissals)
     ORDER BY sc.scanned_at`).all(`${date} 00:00:00`, `${date} 99`);
@@ -311,7 +313,8 @@ function unmatched(date) {
   for (const s of all) {
     if (s.source === 'device' && s.device_status !== 'active') continue;
     if (!s.user_id) { out.push({ ...s, why: 'unknown_pin' }); continue; }
-    if (s.user_role !== 'teacher') continue; // other staff: shown in staffDay, never matched to lessons
+    // Office staff scan when they arrive and leave: those scans are counted in officeDay, not here.
+    if (s.user_role !== 'teacher' || s.office_staff) continue;
     if (!usedByUser.has(s.user_id)) {
       const res = matchDay({ slots: slotsFor(s.user_id, date), scans: scansFor(s.user_id, date), nowMin: nowMinFor(date, settings), rules: rules(settings) });
       usedByUser.set(s.user_id, res.usedScanIds);
@@ -321,19 +324,49 @@ function unmatched(date) {
   return out;
 }
 
-// Staff who do not teach (administration, bursar): arrival and departure of a date, from the
-// first and last scan. Nothing here touches lessons or teaching hours.
-function staffDay(date) {
-  const d = db.get();
-  const people = d.prepare(`SELECT id, full_name, role, scanner_pin FROM users WHERE role IN ('admin', 'bursar')
-    AND (scanner_pin IS NOT NULL OR id IN (SELECT user_id FROM scans WHERE scanned_at >= ? AND scanned_at < ?)) ORDER BY full_name`)
-    .all(`${date} 00:00:00`, `${date} 99`);
-  const scansOf = d.prepare(`SELECT sc.scanned_at FROM scans sc LEFT JOIN scan_devices dv ON dv.id = sc.device_id
+// Office arrival (first scan of the day) and departure (last scan, if there are two or more) of
+// one person on each date of a period, from scans of approved scanners, USB files or tests.
+function officeDays(userId, from, to) {
+  const rows = db.get().prepare(`SELECT sc.scanned_at FROM scans sc LEFT JOIN scan_devices dv ON dv.id = sc.device_id
     WHERE sc.user_id = ? AND sc.scanned_at >= ? AND sc.scanned_at < ? AND (sc.source != 'device' OR dv.status = 'active')
-    ORDER BY sc.scanned_at`);
-  return people.map((p) => {
-    const list = scansOf.all(p.id, `${date} 00:00:00`, `${date} 99`).map((r) => r.scanned_at);
-    return { ...p, count: list.length, first: list[0] || null, last: list.length > 1 ? list[list.length - 1] : null };
+    ORDER BY sc.scanned_at`).all(userId, `${from} 00:00:00`, `${to} 99`);
+  const days = new Map();
+  for (const { scanned_at: at } of rows) {
+    const date = at.slice(0, 10);
+    if (!days.has(date)) days.set(date, { date, count: 0, first: at, last: null });
+    const day = days.get(date);
+    day.count++;
+    if (day.count > 1) day.last = at;
+  }
+  return [...days.values()];
+}
+
+function officePeople(from, to) {
+  return db.get().prepare(`SELECT id, full_name, role, scanner_pin, office_staff FROM users WHERE ${OFFICE_SQL}
+    AND (scanner_pin IS NOT NULL OR id IN (SELECT user_id FROM scans WHERE scanned_at >= ? AND scanned_at < ?)) ORDER BY full_name`)
+    .all(`${from} 00:00:00`, `${to} 99`);
+}
+
+// Administration office, one date: each office person's arrival and departure.
+function officeDay(date) {
+  return officePeople(date, date).map((p) => {
+    const day = officeDays(p.id, date, date)[0];
+    return { ...p, count: day ? day.count : 0, first: day ? day.first : null, last: day ? day.last : null };
+  });
+}
+
+// Administration office, one month ('YYYY-MM'): days present per person, with each day.
+function officeMonth(month) {
+  const from = `${month}-01`;
+  const to = `${month}-31`;
+  const avg = (list) => {
+    if (!list.length) return null;
+    const m = Math.round(list.reduce((a, x) => a + toMin(x), 0) / list.length);
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  };
+  return officePeople(from, to).map((p) => {
+    const days = officeDays(p.id, from, to);
+    return { ...p, days, present: days.length, avgIn: avg(days.map((x) => x.first)), avgOut: avg(days.filter((x) => x.last).map((x) => x.last)) };
   });
 }
 
@@ -418,4 +451,4 @@ function decide({ slotId, date, decision, reason, adminId, source = 'scanner' })
   })();
 }
 
-module.exports = { STAFF_ROLES, STAFF_SQL, staffDay, rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };
+module.exports = { STAFF_ROLES, STAFF_SQL, OFFICE_SQL, officeDay, officeMonth, rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };

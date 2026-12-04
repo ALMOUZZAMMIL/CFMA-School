@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="page-head"><h1><%= t('scanner.officeTitle') %></h1></div>
+<%- include('../partials/scanner-tabs') %>
+<p class="help"><%= t('scanner.officeHelp') %></p>
+<nav class="actions" aria-label="<%= t('scanner.officeTitle') %>">
+  <a class="btn btn-small" href="/admin/scanner/office?month=<%= prevMonth %>">← <%= prevMonth %></a>
+  <strong><%= month %></strong>
+  <a class="btn btn-small" href="/admin/scanner/office?month=<%= nextMonth %>"><%= nextMonth %> →</a>
+</nav>
+<section class="card">
+  <% if (!rows.length) { %><div class="empty"><p><%= t('scanner.noStaff') %></p></div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('scanner.person') %></th><th><%= t('scanner.daysPresent') %></th><th><%= t('scanner.avgArrival') %></th><th><%= t('scanner.avgDeparture') %></th><th><%= t('scanner.eachDay') %></th></tr></thead>
+    <tbody><% rows.forEach(function (p) { %>
+      <tr><td><%= p.full_name %> <span class="small muted">(<%= t('roles.' + p.role) %><%= p.role === 'teacher' ? ' · ' + t('scanner.alsoTeaches') : '' %>)</span></td>
+        <td><%= p.present %></td>
+        <td><%= p.avgIn || '—' %></td>
+        <td><%= p.avgOut || '—' %></td>
+        <td class="small"><% if (p.days.length) { %><details><summary><%= t('scanner.showDays') %></summary><ul>
+          <% p.days.forEach(function (x) { %><li><%= fmt.date(x.date) %> · <%= t('scanner.arrived') %> <%= x.first.slice(11, 16) %> · <%= t('scanner.left') %> <%= x.last ? x.last.slice(11, 16) : '—' %></li><% }) %>
+        </ul></details><% } else { %>—<% } %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>
