@@ -1282,7 +1282,8 @@
       "sent": "Scanner is asking for the finger",
       "done": "✓ Fingerprint taken",
       "failed": "Not taken (try again, or enrol on the scanner)"
-    }
+    },
+    "noPinsYet": "No teacher has a scanner number yet. Give the numbers first:"
   },
   "calendar": {
     "title": "School calendar",

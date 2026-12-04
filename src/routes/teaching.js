@@ -43,7 +43,7 @@ function closureOn(date) {
 r.get('/teaching', auth.requireRole('admin', 'teacher'), (req, res) => {
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
   const teacherId = req.user.role === 'teacher' ? req.user.id : (int(req.query.teacher) || null);
-  const teachers = req.user.role === 'admin' ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND active = 1 ORDER BY full_name").all() : [];
+  const teachers = req.user.role === 'admin' ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
   res.render('teaching/day', {
     title: req.t('teaching.dayTitle'), date, teacherId, teachers, slots: slotsForDay(teacherId, date), closure: closureOn(date),
     scannerLocked: scannerLocked(req.user, date),

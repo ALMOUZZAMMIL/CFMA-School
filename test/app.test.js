@@ -231,6 +231,12 @@ test('plan import rejects bad rows without importing anything', async () => {
   const good = await admin.post(`/plans/${plan}/import`, { csv: 'Chapitre,Leçon,Date,Heures\nCh X,Leçon A,01/03/2027,2\n"Ch X","Leçon B; suite",08/03/2027,"1,5"' });
   assert.strictEqual(good.status, 302);
   assert.strictEqual(count(), n0 + 2);
+  // Columns pasted straight from Excel are separated by tabs; "Trimestre 1" names "Trimestre 1 / Term 1".
+  const excel = await admin.post(`/plans/${plan}/import`, { csv: 'Chapitre\tLeçon\tDate prévue\tHeures\tTrimestre\r\nCh Y\tLeçon 1, suite\t15/09/2026\t2\tTrimestre 1\r\nCh Y\tLeçon 2\t22/09/2026\t1,5\tTerm 1\r\n' });
+  assert.strictEqual(excel.status, 302);
+  assert.strictEqual(count(), n0 + 4);
+  assert.strictEqual(q("SELECT t.name FROM plan_chapters ch JOIN terms t ON t.id = ch.term_id WHERE ch.plan_id = ? AND ch.title = 'Ch Y'", plan).name, 'Trimestre 1 / Term 1');
+  assert.ok(q("SELECT 1 FROM plan_lessons WHERE title = 'Leçon 1, suite' AND planned_hours = 2"));
 });
 
 test('teaching hours report adds up', async () => {

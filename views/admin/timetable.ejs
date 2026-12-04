@@ -10,7 +10,7 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label><%= t('common.class') %><select name="class_id" required><% groups.forEach(function (g) { %><optgroup label="<%= ln(g, 'section') %>"><% g.cycles.forEach(function (cy) { cy.classes.forEach(function (k) { k.items.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === classId ? 'selected' : '' %>><%= c.name %></option><% }) }) }) %></optgroup><% }) %></select></label>
     <label><%= t('common.subject') %><select name="subject_id" required><% subjects.forEach(function (s) { %><option value="<%= s.id %>"><%= ln(s) %></option><% }) %></select></label>
-    <label><%= t('common.teacher') %><select name="teacher_id" required><% teachers.forEach(function (x) { %><option value="<%= x.id %>"><%= x.full_name %></option><% }) %></select></label>
+    <label><%= t('common.teacher') %><select name="teacher_id" required><option value=""><%= t('common.choose') %></option><% teachers.forEach(function (x) { %><option value="<%= x.id %>"><%= x.full_name %><%= x.active ? '' : ' (' + t('scanner.noLogin') + ')' %></option><% }) %></select></label>
     <button class="btn btn-small"><%= t('common.add') %></button>
   </form>
 </section>

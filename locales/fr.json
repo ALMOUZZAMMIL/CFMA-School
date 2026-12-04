@@ -1282,7 +1282,8 @@
       "sent": "Le lecteur demande le doigt",
       "done": "✓ Empreinte enregistrée",
       "failed": "Non enregistrée (réessayez, ou enregistrez sur le lecteur)"
-    }
+    },
+    "noPinsYet": "Aucun enseignant n'a encore de numéro de pointeuse. Donnez d'abord les numéros :"
   },
   "calendar": {
     "title": "Calendrier scolaire",
