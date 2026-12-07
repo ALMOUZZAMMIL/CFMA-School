@@ -14,6 +14,7 @@ const ITEMS = {
   calendar: { href: '/calendar', key: 'nav.calendar', icon: 'flag', match: ['/calendar'] },
   adminTimetable: { href: '/admin/timetable', key: 'nav.timetable', icon: 'calendar', match: ['/admin/timetable'] },
   teachers: { href: '/admin/teachers', key: 'teachers.title', icon: 'users', match: ['/admin/teachers'] },
+  staff: { href: '/admin/staff', key: 'staff.title', icon: 'user', match: ['/admin/staff'] },
   scanner: { href: '/admin/scanner/calendar', key: 'nav.scanner', icon: 'fingerprint', match: ['/admin/scanner'] },
   myScans: { href: '/my-scans', key: 'nav.myScans', icon: 'fingerprint', match: ['/my-scans'] },
   reports: { href: '/reports/hours', key: 'nav.reports', icon: 'chart', match: ['/reports'] },
@@ -35,7 +36,7 @@ const MENUS = {
   admin: [
     [null, ['home']],
     ['nav.groupTeaching', ['teaching', 'teachers', 'scanner', 'attendance', 'progress', 'plans', 'adminTimetable', 'calendar', 'reports']],
-    ['nav.groupPeople', ['students', 'accounts', 'announcements', 'requests']],
+    ['nav.groupPeople', ['staff', 'students', 'accounts', 'announcements', 'requests']],
     ['nav.groupSchool', ['structure', 'settings', 'updates', 'outbox', 'audit']],
   ],
   teacher: [[null, ['home', 'teaching', 'myScans', 'attendance', 'progress', 'plans', 'timetable', 'calendar', 'reports', 'announcements']]],
@@ -48,11 +49,11 @@ const MENUS = {
 // someone whose position opens that area; teachers keep their own entries (their classes).
 const AREA_OF = {
   teaching: 'teaching', scanner: 'scanner', attendance: 'attendance', progress: 'plans', plans: 'plans',
-  adminTimetable: 'timetable', teachers: 'timetable', reports: 'reports', students: 'students', accounts: 'accounts',
+  adminTimetable: 'timetable', teachers: 'timetable', staff: 'accounts', reports: 'reports', students: 'students', accounts: 'accounts',
   requests: 'requests', structure: 'structure', settings: 'settings', outbox: 'announcements', audit: 'audit',
 };
 // Administration entries that a teacher or the bursar with a position gets in an extra group.
-const POSITION_EXTRA = ['teachers', 'scanner', 'adminTimetable', 'students', 'accounts', 'requests', 'structure', 'settings', 'audit'];
+const POSITION_EXTRA = ['teachers', 'staff', 'scanner', 'adminTimetable', 'students', 'accounts', 'requests', 'structure', 'settings', 'audit'];
 
 // Bottom tab bar on phones (at most four entries; 'more' opens the full menu).
 const TABS = {
@@ -66,6 +67,7 @@ const QUICK_ADD = {
   admin: [
     { href: '/admin/students#add-student', key: 'admin.addStudent', icon: 'users', area: 'students' },
     { href: '/admin/teachers#add-teacher', key: 'teachers.add', icon: 'user', area: 'timetable' },
+    { href: '/admin/staff#add-staff', key: 'staff.add', icon: 'user', area: 'accounts' },
     { href: '/admin/users#add-user', key: 'admin.addUser', icon: 'user', area: 'accounts' },
     { href: '/announcements/new', key: 'announcements.new', icon: 'megaphone', area: 'announcements' },
   ],

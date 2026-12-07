@@ -1,0 +1,14 @@
+<%# Fields shared by "Add a staff member" and a person's details: job, position (rights), section. %>
+<% var p = prefix || ''; %>
+<div class="<%= typeof stack !== 'undefined' && stack ? '' : 'grid-3' %>">
+  <div><label for="<%= p %>job_title"><%= t('staff.job') %></label>
+    <input id="<%= p %>job_title" name="job_title" list="<%= p %>jobs" value="<%= values.job_title || '' %>" maxlength="80" placeholder="<%= t('staff.jobHint') %>">
+    <datalist id="<%= p %>jobs"><% jobs.forEach(function (j) { %><option value="<%= j %>"><% }) %></datalist></div>
+  <% if (givesPositions) { %>
+  <div><label for="<%= p %>position"><%= t('staff.rights') %></label>
+    <select id="<%= p %>position" name="position"><option value=""><%= t('staff.noRights') %></option><% positionList.forEach(function (x) { %><option value="<%= x %>"<%= values.position === x ? ' selected' : '' %>><%= t('positions.p.' + x) %></option><% }) %></select>
+    <p class="help"><%= t('staff.rightsHelp') %></p></div>
+  <div><label for="<%= p %>position_section_id"><%= t('common.section') %> <span class="help-inline">(<%= t('staff.sectionWhen') %>)</span></label>
+    <select id="<%= p %>position_section_id" name="position_section_id"><option value="">—</option><% sections.forEach(function (se) { %><option value="<%= se.id %>"<%= values.position_section_id === se.id ? ' selected' : '' %>><%= ln(se) %></option><% }) %></select></div>
+  <% } %>
+</div>

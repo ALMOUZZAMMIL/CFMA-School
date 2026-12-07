@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/staff">← <%= t('staff.title') %></a></p>
+<div class="page-head"><h1><%= u.full_name %></h1>
+  <% if (u.role === 'teacher') { %><div class="no-print"><a class="btn" href="/admin/teachers/<%= u.id %>"><%= t('staff.teacherPage') %></a></div><% } %></div>
+<p class="muted"><%= u.job_title || (u.position ? t('positions.p.' + u.position) : '') %><% if (!u.active) { %> · <%= t('staff.noSignIn') %> <a class="small no-print" href="/admin/users/<%= u.id %>"><%= t('staff.accountLink') %></a><% } %></p>
+
+<div class="grid-2">
+<section class="card" id="details">
+  <h2><%= t('staff.details') %></h2>
+  <%- include('../partials/errors', { errors }) %>
+  <form method="post" action="/admin/staff/<%= u.id %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label for="full_name"><%= t('fields.full_name') %></label><input id="full_name" name="full_name" value="<%= values.full_name || '' %>" required maxlength="120">
+    <label class="check"><input type="checkbox" name="fix_username" value="1"> <%= t('teachers.fixUsername', { username: u.username }) %></label>
+    <label for="phone"><%= t('fields.phone') %> <span class="help-inline">(<%= t('common.optional') %>)</span></label><input id="phone" name="phone" type="tel" value="<%= values.phone || '' %>">
+    <label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.scanner_pin || values.pin || '' %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code">
+    <%- include('../partials/staff-fields', { prefix: '', values: values, stack: true }) %>
+    <button class="btn btn-primary"><%= t('common.save') %></button>
+  </form>
+</section>
+
+<section class="card" id="fingerprint">
+  <h2><%= t('teachers.fingerprint') %></h2>
+  <p><%- include('../partials/fingerprint-state', { fp: fingerprint.enroll || null, pin: u.scanner_pin }) %><% if (u.scanner_pin) { %> <span class="small muted"><%= t('scanner.pin') %> <strong><%= u.scanner_pin %></strong></span><% } %></p>
+  <% if (!canScanner) { %><p class="help"><%= t('teachers.fpNoRight') %></p>
+  <% } else if (!devices.length) { %><p class="help"><%= t('teachers.fpNoDevice') %></p><a class="btn" href="/admin/scanner"><%= t('nav.scanner') %></a>
+  <% } else if (!u.scanner_pin) { %><p class="help"><%= t('teachers.needPin') %></p>
+  <% } else { %>
+  <ol class="steps small"><li><%= t('teachers.fpStep1') %></li><li><%= t('teachers.fpStep2', { pin: u.scanner_pin }) %></li><li><%= t('teachers.fpStep3') %></li></ol>
+  <form method="post" action="/admin/staff/<%= u.id %>/fingerprint" class="form no-print">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (devices.length > 1) { %><label for="device_id"><%= t('teachers.whichScanner') %></label><select id="device_id" name="device_id"><% devices.forEach(function (dv) { %><option value="<%= dv.id %>"><%= dv.name || dv.serial %></option><% }) %></select><% } else { %><input type="hidden" name="device_id" value="<%= devices[0].id %>"><% } %>
+    <div class="actions"><button class="btn btn-primary" name="action" value="enrol"><%= t('teachers.fpTake') %></button> <button class="btn" name="action" value="send"><%= t('teachers.fpSend') %></button></div>
+  </form>
+  <p class="help"><%= t('teachers.fpManual', { pin: u.scanner_pin }) %></p>
+  <% } %>
+</section>
+</div>
+
+<section class="card" id="attendance">
+  <h2><%= t('staff.attendanceTitle') %></h2>
+  <nav class="period-tabs no-print"><a class="btn btn-small" href="/admin/staff/<%= u.id %>?month=<%= prevMonth %>#attendance">‹ <%= prevMonth %></a> <strong><%= month %></strong> <a class="btn btn-small" href="/admin/staff/<%= u.id %>?month=<%= nextMonth %>#attendance"><%= nextMonth %> ›</a></nav>
+  <p class="small muted"><%= t('staff.daysPresent', { n: days.length }) %></p>
+  <% if (!days.length) { %><div class="empty"><p><%= t('staff.noScans') %></p></div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('common.date') %></th><th><%= t('staff.arrival') %></th><th><%= t('staff.departure') %></th></tr></thead>
+    <tbody><% days.forEach(function (x) { %><tr><td><%= fmt.date(x.date) %></td><td><%= x.first.slice(11, 16) %></td><td><%= x.last ? x.last.slice(11, 16) : '—' %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

@@ -16,4 +16,5 @@ module.exports = [
   require('./012-office-staff'),
   require('./013-positions'),
   require('./014-vacant-lessons'),
+  require('./015-staff-job-title'),
 ];

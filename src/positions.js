@@ -44,7 +44,8 @@ const ADMIN_ROLES = ['admin', 'teacher', 'bursar'];
 function positionOf(user) {
   if (!user) return null;
   if (user.position && POSITIONS.includes(user.position) && ADMIN_ROLES.includes(user.role)) return user.position;
-  if (user.role === 'admin') return 'principal';
+  // Staff added in Administration staff with a job title but no position get no rights.
+  if (user.role === 'admin') return user.job_title ? null : 'principal';
   return null;
 }
 

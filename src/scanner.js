@@ -453,4 +453,4 @@ function decide({ slotId, date, decision, reason, adminId, source = 'scanner' })
   })();
 }
 
-module.exports = { STAFF_ROLES, STAFF_SQL, OFFICE_SQL, officeDay, officeMonth, rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };
+module.exports = { STAFF_ROLES, STAFF_SQL, OFFICE_SQL, officeDay, officeDays, officeMonth, rules, toMin, hhmm, nowIn, matchDay, parseLog, addScans, setPin, recompute, recomputeDate, board, lessonsFor, unmatched, decide, slotById, slotsFor, scannerInUse, scansArriving };
