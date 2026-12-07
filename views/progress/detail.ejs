@@ -17,7 +17,7 @@
   <form method="get" class="filters no-print"><label><%= t('progress.asOf') %> <input type="date" name="date" value="<%= asOf %>"></label><button class="btn"><%= t('common.show') %></button></form>
 </section>
 
-<section class="card no-print" id="record">
+<% if (canRecord) { %><section class="card no-print" id="record">
   <h2><%= t('progress.record') %></h2>
   <%- include('../partials/errors', { errors }) %>
   <form method="post" action="/progress/<%= a.id %>" class="form" data-once>
@@ -43,7 +43,7 @@
     <textarea id="notes" name="notes" rows="2" maxlength="2000"><%= values.notes || '' %></textarea>
     <button class="btn btn-primary"><%= t('common.save') %></button>
   </form>
-</section>
+</section><% } %>
 
 <section class="card">
   <h2><%= t('progress.planVsActual') %></h2>

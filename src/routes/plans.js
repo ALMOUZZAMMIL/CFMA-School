@@ -66,7 +66,7 @@ r.post('/plans', auth.requireTeacherOr('plans'), (req, res) => {
   const values = { section_id: int(req.body.section_id), level: str(req.body.level, 60), subject_id: int(req.body.subject_id), title: str(req.body.title, 200) };
   const v = new Validator().required(values.section_id, 'section_id').required(values.level, 'level').required(values.subject_id, 'subject_id');
   const head = positions.can(req.user, 'plans', 'approve') && positions.sectionAllows(req.user, values.section_id);
-  if (v.ok && !head && !lock.teaches(req.user.id, { ...values, year_id: year.id })) return auth.forbidden(req, res);
+  if (v.ok && !head && (!lock.teaches(req.user.id, { ...values, year_id: year.id }) || !require('../teacher-access').teacherWrites())) return auth.forbidden(req, res);
   if (v.ok && !head && lock.windowsDefined(year.id) && !lock.openTerms(year.id, res.locals.today).length) {
     res.flash('error', 'plans.win.closedNow');
     return res.redirect('/plans');

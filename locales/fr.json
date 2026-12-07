@@ -57,7 +57,8 @@
     "alreadySaved": "Cette saisie était déjà enregistrée. Elle n’a pas été enregistrée deux fois.",
     "confirmDelete": "Supprimer cet élément ? Cette action est définitive.",
     "confirm": "Confirmer",
-    "demoShort": "Données de démonstration : tous les noms sont fictifs."
+    "demoShort": "Données de démonstration : tous les noms sont fictifs.",
+    "printedOn": "Imprimé le {date} par {name}"
   },
   "nav": {
     "main": "Menu principal",
@@ -141,7 +142,8 @@
     "showPassword": "Afficher",
     "hidePassword": "Masquer",
     "signingIn": "Connexion…",
-    "sessionExpired": "Votre session a été fermée après une période d’inactivité. Veuillez vous reconnecter."
+    "sessionExpired": "Votre session a été fermée après une période d’inactivité. Veuillez vous reconnecter.",
+    "teachersPaused": "Les comptes enseignants sont suspendus pour le moment. L’administration vous dira quand vous pourrez vous reconnecter."
   },
   "errors": {
     "forbiddenTitle": "Accès non autorisé",
@@ -360,7 +362,23 @@
     "how": "Les heures prévues proviennent de l’emploi du temps pour chaque semaine du trimestre, jusqu’à la date choisie, sans les jours de fermeture. Les heures assurées, non assurées, annulées et rattrapées proviennent des cours saisis par les enseignants ou l’administration. « Cours non saisis » compte les cours de l’emploi du temps pour lesquels rien n’a encore été saisi. Heures effectuées = assurées + rattrapées.",
     "empty": "Aucune attribution de cours ne correspond à ces filtres.",
     "unit": "Toutes les valeurs sont en heures.",
-    "scanned": "Pointées"
+    "scanned": "Pointées",
+    "periodLabel": "Période",
+    "periods": {
+      "day": "Jour",
+      "week": "Semaine",
+      "month": "Mois",
+      "term": "Trimestre",
+      "year": "Année scolaire"
+    },
+    "dateIn": "Date dans la période",
+    "prev": "Période précédente",
+    "next": "Période suivante",
+    "countedTo": "Compté jusqu’au {date} : les cours à venir ne sont pas encore comptés.",
+    "dailyTitle": "Jour par jour",
+    "dailyHelp": "Heures faites par chaque enseignant chaque jour (cours faits et rattrapages).",
+    "dailyEmpty": "Aucun cours enregistré pour cette période.",
+    "range": "du {from} au {to}"
   },
   "progress": {
     "title": "Suivi du programme",
@@ -911,7 +929,11 @@
     "curriculumHelp": "Compté en jours de classe : les week-ends, congés et périodes d'examen où les cours s'arrêtent ne comptent pas. Une classe est en retard quand sa plus ancienne leçon non terminée était prévue il y a plus que le premier nombre de jours de classe, et en fort retard au-delà du second. Le dernier champ est la durée pendant laquelle une demande approuvée garde une fiche verrouillée ouverte.",
     "progressGrace": "En retard après (jours de classe)",
     "progressAlert": "En fort retard après (jours de classe)",
-    "planWindow": "Durée d'ouverture après approbation (heures)"
+    "planWindow": "Durée d'ouverture après approbation (heures)",
+    "teachersTitle": "Enseignants",
+    "teachersHelp": "Les deux options sont désactivées pour une nouvelle école. Les comptes, les classes et l’historique sont conservés : réactivez une option quand vous êtes prêt. Les enseignants qui ont un poste gardent les droits de ce poste.",
+    "teacher_signin": "Les enseignants peuvent se connecter",
+    "teacher_edits": "Les enseignants peuvent modifier leurs fiches de progression, l’avancement et leurs cours (sinon l’administration le fait)"
   },
   "audit": {
     "title": "Historique des modifications",
@@ -1434,5 +1456,11 @@
     "saved": "Poste enregistré.",
     "sectionRequired": "Choisissez la section de ce poste.",
     "notOwn": "Personne ne modifie son propre poste : demandez au responsable technique ou au Principal."
+  },
+  "teachers": {
+    "readOnly": "Pour le moment, les modifications sont faites par l’administration. Adressez-vous au directeur des études ou au principal.",
+    "readOnlyBanner": "Pour le moment, l’administration remplit les fiches de progression, l’avancement des leçons et les cours. Vous pouvez tout consulter mais pas modifier.",
+    "byAdministration": "Fait par l’administration",
+    "signinPausedNote": "La connexion des enseignants est suspendue : ils gardent leur compte (et leurs pointages par empreinte comptent toujours) mais ne peuvent pas se connecter. Les enseignants qui ont un poste (vice-principal, directeur des études...) le peuvent toujours. Pour la rétablir :"
   }
 }

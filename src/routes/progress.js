@@ -6,9 +6,10 @@ const db = require('../db');
 const access = require('../access');
 const auth = require('../auth');
 const positions = require('../positions');
+const teacherAccess = require('../teacher-access');
 
 // The assignment's teacher, or a position holder for progression (their section only).
-const canSee = (user, a, need) => !!a && ((user.role === 'teacher' && a.teacher_id === user.id)
+const canSee = (user, a, need) => !!a && ((user.role === 'teacher' && a.teacher_id === user.id && (need === 'view' || teacherAccess.teacherWrites()))
   || (positions.can(user, 'plans', need) && positions.sectionAllows(user, a.section_id)));
 const reports = require('../reports');
 const scanner = require('../scanner');
@@ -130,7 +131,7 @@ function render(req, res, a, { errors = [], values = {}, status = 200 } = {}) {
   // Suggest the next lesson that is not yet completed.
   const next = p.lessons.find((l) => !l.progress || l.progress.status !== 'completed');
   res.status(status).render('progress/detail', {
-    title: req.t('progress.title'), a, p, asOf, history, errors,
+    title: req.t('progress.title'), a, p, asOf, history, errors, canRecord: canSee(req.user, a, 'full'),
     values: { lesson_id: next && next.id, date: res.locals.today, status: 'completed', client_uuid: crypto.randomUUID(), ...values },
   });
 }

@@ -35,9 +35,11 @@ const SETTING_RULES = {
   repeat_absence_window_days: (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1,
   progress_grace_days: (v) => /^\d{1,2}$/.test(v),
   progress_alert_days: (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1,
+  teacher_signin: (v) => ['0', '1'].includes(v),
+  teacher_edits: (v) => ['0', '1'].includes(v),
   plan_edit_window_hours: (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 336,
 };
-const CHECKBOXES = ['allow_account_requests', 'prepare_sms_for_absences', 'show_attendance_to_parents', 'show_attendance_to_students', 'show_progress_to_students'];
+const CHECKBOXES = ['allow_account_requests', 'prepare_sms_for_absences', 'show_attendance_to_parents', 'show_attendance_to_students', 'show_progress_to_students', 'teacher_signin', 'teacher_edits'];
 
 r.get('/admin/settings', (req, res) => res.render('admin/settings', { title: req.t('admin.settings'), errors: [] }));
 
@@ -64,6 +66,10 @@ r.post('/admin/settings', (req, res) => {
   db.get().transaction(() => {
     for (const [k, v] of Object.entries(next)) db.setSetting(k, v);
     db.audit({ entity: 'settings', action: 'update', userId: req.user.id, before, after: next });
+    // Teachers signed in right now are signed out as soon as their sign-in is paused.
+    if (next.teacher_signin === '0' && before.teacher_signin !== '0') {
+      db.get().prepare("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role = 'teacher' AND position IS NULL AND COALESCE(is_technical, 0) = 0)").run();
+    }
   })();
   back(res, '/admin/settings', 'ok', 'common.saved');
 });

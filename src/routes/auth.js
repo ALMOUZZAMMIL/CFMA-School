@@ -51,6 +51,7 @@ r.post('/login', (req, res) => {
     return fail('auth.invalid');
   }
   guard.recordSuccess(attempt);
+  if (!require('../teacher-access').signInAllowed(user)) return fail('auth.teachersPaused', 403);
   const devices = guard.rememberDevice(req.cookies[guard.DEVICE_COOKIE], user);
   res.append('Set-Cookie', `${guard.DEVICE_COOKIE}=${devices}; ${auth.cookieOptions(guard.DEVICE_DAYS * 86400)}`);
   const s = auth.createSession(user.id);

@@ -1,5 +1,6 @@
 <%- include('../partials/head') %>
 <h1><%= t('admin.users') %></h1>
+<% if (settings.teacher_signin !== '1') { %><p class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('teachers.signinPausedNote') %><% if (can('settings', 'full')) { %> <a href="/admin/settings#teachers"><%= t('admin.settings') %></a><% } %></p><% } %>
 <% if (created) { %>
 <div class="alert alert-ok credentials" role="status">
   <p><strong><%= t('admin.accountCreated') %></strong></p>

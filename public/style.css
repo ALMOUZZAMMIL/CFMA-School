@@ -1018,3 +1018,27 @@ nav.tabs a.active { background: var(--primary); border-color: var(--primary); co
 .now-card { border-left: 4px solid var(--primary); }
 .now-card p { margin: 0 0 .3rem; }
 .now-main { font-size: 1.05rem; }
+
+/* ---------- Printing (every signed-in page has a Print button in the top bar) ---------- */
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; }
+  .has-nav .shell-main { margin-left: 0 !important; transition: none !important; }
+  .print-header { display: flex !important; align-items: center; gap: .6rem; border-bottom: 2px solid #000; padding-bottom: .4rem; margin-bottom: .8rem; }
+  .print-header div { flex: 1; display: flex; flex-direction: column; }
+  .print-header span { font-size: 1rem; font-weight: 700; }
+  .print-header small { font-size: .75rem; color: #333; }
+  .alert, .btn, button, .print-btn, form.inline, details.help, .page-head .btn { display: none !important; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #999 !important; padding: .2rem .3rem !important; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .print-break { break-before: page; }
+  @page { margin: 12mm; }
+}
+
+/* ---------- Teaching hours: periods ---------- */
+.period-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; }
+.period-head { display: flex; align-items: center; gap: .5rem; margin: .4rem 0; }
+.period-title { margin: 0; font-size: 1.05rem; }
+table.compact th, table.compact td { padding: .3rem .4rem; font-size: .85rem; white-space: nowrap; }

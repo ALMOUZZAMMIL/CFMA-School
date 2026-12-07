@@ -71,6 +71,9 @@ d.transaction(() => {
   db.setSetting('school_phone', '+237 680 90 06 75');
   db.setSetting('school_email', 'maloumayena@gmail.com');
   db.setSetting('demo_mode', '1');
+  // The demo shows what teachers can do.
+  db.setSetting('teacher_signin', '1');
+  db.setSetting('teacher_edits', '1');
 
   const year = Number(d.prepare("INSERT INTO academic_years (name, start_date, end_date, is_current) VALUES ('2026-2027', '2026-09-07', '2027-06-30', 1)").run().lastInsertRowid);
   const term = (name, ord, s, e) => Number(d.prepare('INSERT INTO terms (year_id, name, ordinal, start_date, end_date) VALUES (?, ?, ?, ?, ?)').run(year, name, ord, s, e).lastInsertRowid);

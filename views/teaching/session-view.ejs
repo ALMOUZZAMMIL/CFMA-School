@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<div class="page-head"><h1><%= t('teaching.sessionTitle') %></h1><% if (can('teaching', 'full') || s.source === 'manual') { %><a class="btn" href="/sessions/<%= s.id %>/edit"><%= t('teaching.correct') %></a><% } else { %><a class="btn" href="/my-scans?date=<%= s.date %>"><%= t('scanner.requestCorrection') %></a><% } %></div>
+<div class="page-head"><h1><%= t('teaching.sessionTitle') %></h1><% if (can('teaching', 'full') || (s.source === 'manual' && !teacherReadOnly)) { %><a class="btn" href="/sessions/<%= s.id %>/edit"><%= t('teaching.correct') %></a><% } else { %><a class="btn" href="/my-scans?date=<%= s.date %>"><%= t('scanner.requestCorrection') %></a><% } %></div>
 <% if (s.source !== 'manual') { %><div class="alert alert-info" role="note"><span class="alert-icon" aria-hidden="true">i</span> <%= t('scanner.source.' + s.source) %><% if (user.role === 'teacher') { %> <%= t('scanner.sessionLocked') %><% } %></div><% } %>
 <section class="card">
   <dl class="dl">
@@ -15,7 +15,7 @@
     <% if (s.notes) { %><dt><%= t('common.notes') %></dt><dd class="pre"><%= s.notes %></dd><% } %>
     <dt><%= t('common.recordedBy') %></dt><dd><%= s.recorded_by_name %> · <%= fmt.dateTime(s.created_at) %></dd>
   </dl>
-  <% if ((s.status === 'missed' || s.status === 'cancelled') && s.makeup_status !== 'completed') { %>
+  <% if ((s.status === 'missed' || s.status === 'cancelled') && s.makeup_status !== 'completed' && (!teacherReadOnly || can('teaching', 'full'))) { %>
     <a class="btn btn-primary" href="/sessions/new?assignment=<%= s.assignment_id %>&makeup_for=<%= s.id %>"><%= t('teaching.recordMakeup') %></a>
   <% } %>
   <% if (makeups.length) { %>

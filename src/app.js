@@ -11,6 +11,7 @@ const auth = require('./auth');
 const brand = require('./brand');
 const nav = require('./nav');
 const positions = require('./positions');
+const teacherAccess = require('./teacher-access');
 const { translator, formatters, LANGS } = require('./i18n');
 const { todayIn } = require('./util');
 const APP_VERSION = require('../package.json').version;
@@ -108,6 +109,8 @@ function createApp() {
       req.user.role === 'admin' && req.user.is_technical ? t('admin.technical') : null,
     ].filter(Boolean).join(' · ') || t(`roles.${req.user.role}`) : '';
     res.locals.settings = settings;
+    // A teacher who can look at their records but not change them (Settings > Teachers).
+    res.locals.teacherReadOnly = !!req.user && req.user.role === 'teacher' && settings.teacher_edits !== '1';
     res.locals.today = todayIn(settings.timezone);
     res.locals.path = req.path;
     res.locals.originalUrl = req.originalUrl;
@@ -139,6 +142,7 @@ function createApp() {
   });
 
   app.use(auth.csrfProtect);
+  app.use(teacherAccess.readOnlyGuard);
 
   app.use(require('./routes/first-run'));
   app.use(require('./routes/auth'));

@@ -12,16 +12,30 @@ const r = express.Router();
 r.use('/reports', auth.requireTeacherOr('reports'));
 r.use('/admin', require('./admin/shared').adminGuard);
 
+// Period: a day, a week (Monday to Sunday), a month, a term or the whole school year, around
+// the chosen date. Hours are counted up to today at most: lessons still to come are not
+// "scheduled" yet. For a term or the year, the date also works as "as of" (as before).
 function filters(req, res) {
   const year = res.locals.year;
+  const today = res.locals.today;
   const teacherId = positions.wide(req.user, 'reports') ? int(req.query.teacher) : req.user.id;
+  const termId = int(req.query.term);
+  const period = reports.PERIODS.includes(req.query.period) ? req.query.period : (termId ? 'term' : 'week');
+  const date = isDate(req.query.date) ? req.query.date : today;
+  const range = reports.periodRange({ period, date, yearId: year.id, termId: period === 'term' ? termId : null });
+  const longPeriod = period === 'term' || period === 'year';
   return {
     yearId: year.id,
-    termId: int(req.query.term),
+    termId: range.term ? range.term.id : null,
     teacherId,
     classId: int(req.query.class),
     subjectId: int(req.query.subject),
-    asOf: isDate(req.query.date) ? req.query.date : res.locals.today,
+    period,
+    date,
+    range,
+    from: range.from,
+    to: range.to,
+    asOf: longPeriod ? (date < today ? date : today) : today,
   };
 }
 
@@ -42,16 +56,20 @@ r.get('/reports/hours', auth.requireTeacherOr('reports'), (req, res) => {
   const year = res.locals.year;
   if (!year) return res.redirect('/');
   const f = filters(req, res);
-  const by = ['assignment', 'teacher', 'class', 'subject'].includes(req.query.by) ? req.query.by : 'assignment';
+  const by = ['assignment', 'teacher', 'class', 'subject'].includes(req.query.by) ? req.query.by : 'teacher';
   const { rows: all, from, to } = reports.hoursSummary(f);
   // A Vice-principal or Head of industrial works sees the classes of their section only.
   const mine = positions.wide(req.user, 'reports') ? positions.sectionClassIds(req.user, year.id) : null;
   const rows = mine ? all.filter((x) => mine.has(x.class_id)) : all;
   const grouped = groupRows(rows, by);
+  // Day by day: hours each teacher taught on each day of the week or month.
+  const daily = ['week', 'month'].includes(f.period) && to >= from
+    ? reports.hoursByDay({ yearId: year.id, from, to, teacherId: f.teacherId, classIds: mine || (f.classId ? new Set([f.classId]) : null) })
+    : null;
   const t = req.t;
   const ln = res.locals.ln;
   if (req.query.format === 'csv') {
-    res.type('text/csv; charset=utf-8').attachment(`teaching-hours-${from}-${to}.csv`);
+    res.type('text/csv; charset=utf-8').attachment(`teaching-hours-${f.period}-${from}-${to}.csv`);
     return res.send(toCsv(
       [t('common.teacher'), t('common.class'), t('common.subject'), t('hours.scheduled'), t('hours.held'), t('hours.scanned'), t('hours.makeup'), t('hours.missed'), t('hours.cancelled'), t('hours.delivered'), t('hours.rate'), t('hours.notRecorded'), t('hours.makeupPending')],
       grouped.map((x) => [by === 'class' || by === 'subject' ? '' : x.teacher_name, by === 'teacher' || by === 'subject' ? '' : x.class_name, by === 'teacher' || by === 'class' ? '' : ln(x, 'subject'), x.scheduled, x.held, x.scanned, x.makeup, x.missed, x.cancelled, x.delivered, x.rate === null ? '' : `${x.rate}%`, x.notRecorded, x.makeupPending]),
@@ -59,7 +77,7 @@ r.get('/reports/hours', auth.requireTeacherOr('reports'), (req, res) => {
   }
   const d = db.get();
   res.render('reports/hours', {
-    title: t('hours.title'), rows: grouped, by, from, to, f, print: req.query.print === '1',
+    title: t('hours.title'), rows: grouped, by, from, to, f, daily, periods: reports.PERIODS, print: req.query.print === '1',
     terms: d.prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(year.id),
     teachers: positions.wide(req.user, 'reports') ? d.prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [],
     classes: d.prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id)),

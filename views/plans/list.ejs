@@ -19,7 +19,7 @@
     <tbody><% mine.forEach(function (m) { %>
       <tr><td><%= m.level %> <span class="small muted"><%= ln(m, 'section') %></span></td><td><%= ln(m, 'subject') %></td><td><%= m.plan_id ? m.lessons : '—' %></td>
         <td><%- include('sheet-status', { status: m.plan_id ? m.status : null, windowOpen: m.windowOpen, pending: m.pending }) %></td>
-        <td><% if (m.plan_id) { %><a href="/plans/<%= m.plan_id %>"><%= t('common.open') %></a><% } else if (windowsLimited && !openTerms.length) { %><span class="small muted"><%= t('plans.win.waitWindow') %></span><% } else { %>
+        <td><% if (m.plan_id) { %><a href="/plans/<%= m.plan_id %>"><%= t('common.open') %></a><% } else if (teacherReadOnly) { %><span class="small muted"><%= t('teachers.byAdministration') %></span><% } else if (windowsLimited && !openTerms.length) { %><span class="small muted"><%= t('plans.win.waitWindow') %></span><% } else { %>
           <form method="post" action="/plans" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="section_id" value="<%= m.section_id %>"><input type="hidden" name="level" value="<%= m.level %>"><input type="hidden" name="subject_id" value="<%= m.subject_id %>">
