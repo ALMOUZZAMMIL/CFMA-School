@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const auth = require('./auth');
+const vacancy = require('./vacancy');
 const { minutesBetween } = require('./util');
 
 function readJson(file) {
@@ -195,8 +196,11 @@ function importTimetable(d, tt, yearId, names, stats) {
   const insA = d.prepare('INSERT INTO teaching_assignments (teacher_id, class_id, subject_id) VALUES (?, ?, ?)');
   const findS = d.prepare('SELECT 1 FROM timetable_slots WHERE assignment_id = ? AND term_id = ? AND day_of_week = ? AND start_time = ?');
   const insS = d.prepare('INSERT INTO timetable_slots (assignment_id, term_id, day_of_week, start_time, end_time, room) VALUES (?, ?, ?, ?, ?, NULL)');
+  let vacancyId = 0;
   for (const e of tt.entries || []) {
-    const teacher = teacherIds[e.teacher];
+    // A lesson with no teacher yet (teacher left empty) goes to the "To be assigned" placeholder.
+    if (!e.teacher && !vacancyId) vacancyId = vacancy.id(d);
+    const teacher = e.teacher ? teacherIds[e.teacher] : vacancyId;
     const subject = subjectIds[e.subject] || (d.prepare('SELECT id FROM subjects WHERE code = ?').get(e.subject) || {}).id;
     if (!teacher || !subject) throw new Error(`Timetable entry with unknown teacher or subject: ${JSON.stringify(e)}`);
     for (const cname of e.classes) {

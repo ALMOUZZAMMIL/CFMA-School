@@ -1222,7 +1222,8 @@
       "review": "Very late",
       "no_scan": "No scan",
       "approved": "Approved",
-      "rejected": "Marked missed"
+      "rejected": "Marked missed",
+      "vacant": "No teacher yet"
     },
     "lateBy": "{min} min late",
     "earlyBy": "left {min} min early",
@@ -1561,5 +1562,19 @@
     "teachInUse": "This class and subject already have lessons or records: remove the lessons first.",
     "importRetired": "Replaced: {slots} old lesson slot(s) and {classes} old class(es) removed",
     "importKept": "{slots} old lesson slot(s) kept because attendance is already recorded on them"
+  },
+  "vacant": {
+    "title": "Lessons without a teacher",
+    "help": "These lessons are in the timetable but nobody teaches them yet. Choose a teacher on as many lines as you like, then press Save. To give one teacher all the lines shown (for example every EPS lesson), choose the teacher in “Same teacher for every line shown”.",
+    "none": "Every lesson has a teacher.",
+    "noneHere": "No lesson without a teacher for this choice.",
+    "sameForAll": "Same teacher for every line shown",
+    "when": "When",
+    "save": "Save",
+    "saved": "Saved: the teachers now have these lessons in their week.",
+    "savedClash": "Saved. Careful: some of these lessons are at the same time as another lesson of the same teacher. Check that teacher's week.",
+    "nothingPicked": "Choose a teacher on at least one line.",
+    "assignOne": "Assign a teacher",
+    "listButton": "Lessons without a teacher ({n})"
   }
 }

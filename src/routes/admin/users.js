@@ -17,7 +17,7 @@ r.get('/admin/users', (req, res) => {
   const role = ROLES.includes(req.query.role) ? req.query.role : null;
   const q = str(req.query.q, 60);
   const rows = db.get().prepare(`SELECT id, username, full_name, role, language, phone, active, must_change_password, last_login_at, is_technical, position FROM users
-    WHERE (@role IS NULL OR role = @role) AND (@q = '' OR full_name LIKE @like OR username LIKE @like) ORDER BY role, full_name LIMIT 500`)
+    WHERE is_vacancy = 0 AND (@role IS NULL OR role = @role) AND (@q = '' OR full_name LIKE @like OR username LIKE @like) ORDER BY role, full_name LIMIT 500`)
     .all({ role, q, like: `%${q}%` });
   res.render('admin/users', { title: req.t('admin.users'), rows, role, q, roles: ROLES, created: null, errors: [], values: {} });
 });
@@ -31,10 +31,10 @@ r.post('/admin/users', (req, res) => {
   if (emailTaken(values.email)) v.errors.push({ field: 'email', key: 'admin.emailTaken' });
   if (v.ok && db.get().prepare('SELECT 1 FROM users WHERE username = ?').get(values.username)) v.errors.push({ field: 'username', key: 'admin.usernameTaken' });
   if (values.role === 'student') v.errors.push({ field: 'role', key: 'admin.createStudentsFromStudentsPage' });
-  const rows = db.get().prepare('SELECT id, username, full_name, role, language, phone, active, must_change_password, last_login_at, is_technical FROM users ORDER BY role, full_name LIMIT 500').all();
+  const rows = db.get().prepare('SELECT id, username, full_name, role, language, phone, active, must_change_password, last_login_at, is_technical FROM users WHERE is_vacancy = 0 ORDER BY role, full_name LIMIT 500').all();
   if (!v.ok) return res.status(400).render('admin/users', { title: req.t('admin.users'), rows, role: null, q: '', roles: ROLES, created: null, errors: v.errors, values });
   const { id, password } = createUser(values, req.user.id);
-  const rows2 = db.get().prepare('SELECT id, username, full_name, role, language, phone, active, must_change_password, last_login_at, is_technical FROM users ORDER BY role, full_name LIMIT 500').all();
+  const rows2 = db.get().prepare('SELECT id, username, full_name, role, language, phone, active, must_change_password, last_login_at, is_technical FROM users WHERE is_vacancy = 0 ORDER BY role, full_name LIMIT 500').all();
   res.render('admin/users', { title: req.t('admin.users'), rows: rows2, role: null, q: '', roles: ROLES, created: { id, username: values.username, password }, errors: [], values: {} });
 });
 
@@ -54,7 +54,7 @@ function renderUser(req, res, u, reset = null) {
 }
 
 r.get('/admin/users/:id', (req, res) => {
-  const u = db.get().prepare(`SELECT ${USER_FIELDS} FROM users WHERE id = ?`).get(int(req.params.id));
+  const u = db.get().prepare(`SELECT ${USER_FIELDS} FROM users WHERE id = ? AND is_vacancy = 0`).get(int(req.params.id));
   if (!u) return auth.notFound(req, res);
   renderUser(req, res, u);
 });
@@ -62,7 +62,7 @@ r.get('/admin/users/:id', (req, res) => {
 // Gives, changes or takes away a position (and the section of a Vice-principal or Head of
 // industrial works). One Principal at a time; nobody changes their own position.
 r.post('/admin/users/:id/position', (req, res) => {
-  const u = db.get().prepare('SELECT * FROM users WHERE id = ?').get(int(req.params.id));
+  const u = db.get().prepare('SELECT * FROM users WHERE id = ? AND is_vacancy = 0').get(int(req.params.id));
   if (!u) return auth.notFound(req, res);
   if (!givesPositions(req.user) || u.id === req.user.id || lockedFor(req.user, u) || !['admin', 'teacher', 'bursar'].includes(u.role)) return auth.forbidden(req, res);
   const position = str(req.body.position, 30) || null;
@@ -89,7 +89,7 @@ r.post('/admin/users/:id/position', (req, res) => {
 });
 
 r.post('/admin/users/:id', (req, res) => {
-  const u = db.get().prepare('SELECT * FROM users WHERE id = ?').get(int(req.params.id));
+  const u = db.get().prepare('SELECT * FROM users WHERE id = ? AND is_vacancy = 0').get(int(req.params.id));
   if (!u) return auth.notFound(req, res);
   if (lockedFor(req.user, u)) return auth.forbidden(req, res);
   const v = { full_name: str(req.body.full_name, 120), phone: str(req.body.phone, 30) || null, email: str(req.body.email, 200).toLowerCase() || null, language: req.body.language === 'en' ? 'en' : 'fr', active: req.body.active === '1' ? 1 : 0 };
@@ -113,7 +113,7 @@ r.post('/admin/users/:id', (req, res) => {
 });
 
 r.post('/admin/users/:id/reset-password', (req, res) => {
-  const u = db.get().prepare(`SELECT ${USER_FIELDS} FROM users WHERE id = ?`).get(int(req.params.id));
+  const u = db.get().prepare(`SELECT ${USER_FIELDS} FROM users WHERE id = ? AND is_vacancy = 0`).get(int(req.params.id));
   if (!u) return auth.notFound(req, res);
   if (lockedFor(req.user, u)) return auth.forbidden(req, res);
   const pw = tempPassword();

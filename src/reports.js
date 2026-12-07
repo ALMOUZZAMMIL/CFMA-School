@@ -41,7 +41,7 @@ function slotOccurrences(slot, from, to, closed) {
  */
 function hoursSummary({ yearId, termId, teacherId, classId, subjectId, asOf, from: fromDate, to: toDate }) {
   const closed = closedDates(yearId);
-  const where = ['c.year_id = @yearId'];
+  const where = ['c.year_id = @yearId', 'u.is_vacancy = 0']; // lessons with no teacher yet are not anyone's hours
   if (teacherId) where.push('ta.teacher_id = @teacherId');
   if (classId) where.push('ta.class_id = @classId');
   if (subjectId) where.push('ta.subject_id = @subjectId');

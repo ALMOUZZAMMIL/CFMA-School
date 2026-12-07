@@ -42,7 +42,7 @@ r.post('/login', (req, res) => {
     title: res.locals.t('auth.loginTitle'), next, error: res.locals.t(msgKey), username,
   });
   // Sign in with the username or, if one is on the account, the email address.
-  const user = db.get().prepare('SELECT * FROM users WHERE username = ? OR (email IS NOT NULL AND email = ? COLLATE NOCASE) LIMIT 1').get(username, username);
+  const user = db.get().prepare('SELECT * FROM users WHERE is_vacancy = 0 AND (username = ? OR (email IS NOT NULL AND email = ? COLLATE NOCASE)) LIMIT 1').get(username, username);
   const attempt = { ip: req.ip, account: guard.accountKey(user, username), device: guard.knownDevice(req.cookies[guard.DEVICE_COOKIE], user) };
   if (guard.blocked(attempt)) return fail('auth.tooManyAttempts', 429);
   const ok = auth.verifyPassword(password, user ? user.password_hash : auth.DUMMY_HASH);

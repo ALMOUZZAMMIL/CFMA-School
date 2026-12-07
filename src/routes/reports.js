@@ -79,7 +79,7 @@ r.get('/reports/hours', auth.requireTeacherOr('reports'), (req, res) => {
   res.render('reports/hours', {
     title: t('hours.title'), rows: grouped, by, from, to, f, daily, periods: reports.PERIODS, print: req.query.print === '1',
     terms: d.prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(year.id),
-    teachers: positions.wide(req.user, 'reports') ? d.prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [],
+    teachers: positions.wide(req.user, 'reports') ? d.prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all() : [],
     classes: d.prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id)),
     subjects: d.prepare('SELECT * FROM subjects ORDER BY name_en').all(),
   });

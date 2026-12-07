@@ -40,7 +40,8 @@
       <article class="tg-lesson tg-st-<%= l.state %> gs-<%= Math.min(l.row, 170) %> gl-<%= Math.min(l.span, 168) %>">
         <p class="tg-time"><%= l.start_time %>–<%= l.end_time %><% if (l.room) { %> · <%= l.room %><% } %></p>
         <p class="tg-subject"><%= ln(l, 'subject') %></p>
-        <p class="tg-teacher"><%= l.teacher_name %><% if (!l.has_pin) { %> <span class="muted">(<%= t('scanner.noPin') %>)</span><% } %></p>
+        <% if (l.state === 'vacant') { %><p class="tg-teacher"><a href="/admin/teachers/vacant?class=<%= l.class_id %>#a-<%= l.assignment_id %>"><%= t('vacant.assignOne') %></a></p>
+        <% } else { %><p class="tg-teacher"><%= l.teacher_name %><% if (!l.has_pin) { %> <span class="muted">(<%= t('scanner.noPin') %>)</span><% } %></p><% } %>
         <p class="tg-state"><%- include('../partials/scan-state', { state: l.state, late: l.late, lateMin: lz ? lz.late_min : 0, early: l.early, earlyMin: lz ? lz.early_min : 0 }) %></p>
         <% if (lz && (lz.in_time || lz.out_time)) { %><p class="tg-scans"><%= t('scanner.scanIn') %> <%= lz.in_time ? lz.in_time.slice(11, 16) : '—' %> · <%= t('scanner.scanOut') %> <%= lz.out_time ? lz.out_time.slice(11, 16) : '—' %></p><% } %>
         <% if (l.session) { %><a class="tg-link" href="/sessions/<%= l.session.id %>"><span class="sr-only"><%= t('common.view') %> <%= l.start_time %> <%= ln(l, 'subject') %></span></a><% } %>

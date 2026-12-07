@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/teachers">← <%= t('teachers.title') %></a></p>
+<div class="page-head"><h1><%= t('vacant.title') %> (<%= total %>)</h1></div>
+<p class="help"><%= t('vacant.help') %></p>
+
+<% if (total) { %>
+<form class="filters no-print" method="get" action="/admin/teachers/vacant">
+  <label><%= t('common.section') %>
+    <select name="section"><option value=""><%= t('common.all') %></option><% sections.forEach(function (x) { %><option value="<%= x.id %>"<%= filter.section === x.id ? ' selected' : '' %>><%= ln(x) %></option><% }) %></select></label>
+  <label><%= t('common.class') %>
+    <select name="class"><option value=""><%= t('common.all') %></option><% classes.forEach(function (x) { %><option value="<%= x.class_id %>"<%= filter.cls === x.class_id ? ' selected' : '' %>><%= x.class_name %></option><% }) %></select></label>
+  <label><%= t('common.subject') %>
+    <select name="subject"><option value=""><%= t('common.all') %></option><% subjects.forEach(function (x) { %><option value="<%= x.subject_id %>"<%= filter.subject === x.subject_id ? ' selected' : '' %>><%= ln(x, 'subject') %></option><% }) %></select></label>
+  <button class="btn" type="submit"><%= t('common.show') %></button>
+</form>
+<% } %>
+
+<% if (!total) { %><div class="empty"><p><%= t('vacant.none') %></p></div>
+<% } else if (!lines.length) { %><div class="empty"><p><%= t('vacant.noneHere') %></p></div>
+<% } else { %>
+<form method="post" action="/admin/teachers/vacant" class="card">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="query" value="<%= query %>">
+  <div class="filters no-print">
+    <label for="fill-all"><%= t('vacant.sameForAll') %></label>
+    <select id="fill-all" data-fill-selects="vacant-pick"><option value="">—</option><% teachers.forEach(function (x) { %><option value="<%= x.id %>"><%= x.full_name %></option><% }) %></select>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('common.class') %></th><th><%= t('common.subject') %></th><th><%= t('vacant.when') %></th><th class="num"><%= t('teachers.hoursWeek') %></th><th><%= t('common.teacher') %></th></tr></thead>
+    <tbody><% lines.forEach(function (l) { %><tr id="a-<%= l.id %>">
+      <td><strong><%= l.class_name %></strong></td>
+      <td><%= ln(l, 'subject') %></td>
+      <td class="small"><%= l.slots.map(function (x) { return t('days.short.' + x.day_of_week) + ' ' + x.start_time + '–' + x.end_time; }).join(' · ') || '—' %></td>
+      <td class="num"><%= fmt.number(Math.round(l.minutes / 6) / 10) %></td>
+      <td><label class="sr-only" for="t-<%= l.id %>"><%= t('common.teacher') %> · <%= l.class_name %> · <%= ln(l, 'subject') %></label>
+        <select id="t-<%= l.id %>" name="t_<%= l.id %>" class="vacant-pick"><option value="">—</option><% teachers.forEach(function (x) { %><option value="<%= x.id %>"><%= x.full_name %></option><% }) %></select></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <p class="no-print"><button class="btn btn-primary" type="submit"><%= t('vacant.save') %></button></p>
+</form>
+<% } %>
+<%- include('../partials/foot') %>

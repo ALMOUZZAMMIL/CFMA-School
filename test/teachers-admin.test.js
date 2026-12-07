@@ -169,6 +169,49 @@ test('a timetable file can replace old classes: unused slots and the class go, r
   assert.match(res.text, /1 old lesson slot\(s\) kept|1 ancien\(s\) créneau\(x\) gardé/);
 });
 
+test('lessons with no teacher are imported, listed, and given a teacher in one go', async () => {
+  const periods = [{ n: 1, start: '07:30', end: '08:25' }, { n: 2, start: '08:25', end: '09:20' }];
+  const file = JSON.stringify({
+    periods,
+    sections: [{ code: 'TECH', name_fr: 'Enseignement technique', name_en: 'Technical education' }],
+    subjects: [{ code: 'TSTEPS', name_fr: 'EPS test', name_en: 'PE test' }],
+    classes: [{ name: 'Vac Y1', section: 'TECH', level: 'Année 1' }, { name: 'Vac Y2', section: 'TECH', level: 'Année 1' }],
+    teachers: [{ code: 'T92', name: 'Demo Sport' }],
+    entries: [{ teacher: null, subject: 'TSTEPS', day: 2, periods: [1], classes: ['Vac Y1', 'Vac Y2'] }],
+  });
+  await admin.get('/admin/teachers/import');
+  const go = await admin.post('/admin/teachers/import', { file, action: 'import' });
+  assert.strictEqual(go.status, 200, go.text.slice(0, 300));
+  const vac = q('SELECT * FROM users WHERE is_vacancy = 1');
+  assert.ok(vac && vac.active === 0, 'placeholder exists and is switched off');
+  const lines = () => ctx.db.get().prepare("SELECT ta.* FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.name LIKE 'Vac Y%'").all();
+  assert.ok(lines().length === 2 && lines().every((l) => l.teacher_id === vac.id));
+  // Never listed as a teacher or an account; cannot sign in.
+  const list = await admin.get('/admin/teachers');
+  assert.ok(!list.text.includes('À attribuer · To be assigned'));
+  assert.match(list.text, /\/admin\/teachers\/vacant/);
+  assert.ok(!(await admin.get('/admin/users')).text.includes('a-attribuer.vacant'));
+  assert.strictEqual((await admin.get(`/admin/teachers/${vac.id}`)).status, 404);
+  // The list, then one teacher for every line.
+  const page = await admin.get('/admin/teachers/vacant');
+  assert.strictEqual(page.status, 200);
+  assert.match(page.text, /Vac Y1/);
+  assert.match(page.text, /Vac Y2/);
+  const sport = q("SELECT id FROM users WHERE full_name = 'Demo Sport'");
+  const body = { query: '' };
+  for (const l of lines()) body[`t_${l.id}`] = String(sport.id);
+  const saved = await admin.post('/admin/teachers/vacant', body);
+  assert.strictEqual(saved.status, 302);
+  assert.ok(lines().every((l) => l.teacher_id === sport.id), 'both lines now taught by the teacher');
+  const slots = q('SELECT COUNT(*) n FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = ?', sport.id).n;
+  assert.ok(slots >= 2);
+  assert.doesNotMatch((await admin.get('/admin/teachers/vacant')).text, /Vac Y1/);
+  // Nothing chosen: refused.
+  await admin.get('/admin/teachers/vacant');
+  const none = await admin.post('/admin/teachers/vacant', { query: '' });
+  assert.strictEqual(none.status, 302);
+});
+
 test('adding a teacher with section, subjects and classes; changing what they teach on their page', async () => {
   const d = ctx.db.get();
   const year = q('SELECT * FROM academic_years WHERE is_current = 1');

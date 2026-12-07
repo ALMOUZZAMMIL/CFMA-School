@@ -1222,7 +1222,8 @@
       "review": "Très en retard",
       "no_scan": "Aucun pointage",
       "approved": "Validé",
-      "rejected": "Noté manqué"
+      "rejected": "Noté manqué",
+      "vacant": "Pas encore d'enseignant"
     },
     "lateBy": "{min} min de retard",
     "earlyBy": "parti {min} min plus tôt",
@@ -1561,5 +1562,19 @@
     "teachInUse": "Cette classe et cette matière ont déjà des cours ou des relevés : retirez d’abord les cours.",
     "importRetired": "Remplacé : {slots} ancien(s) créneau(x) et {classes} ancienne(s) classe(s) retirés",
     "importKept": "{slots} ancien(s) créneau(x) gardé(s) car des présences y sont déjà enregistrées"
+  },
+  "vacant": {
+    "title": "Cours sans enseignant",
+    "help": "Ces cours sont dans l'emploi du temps mais personne ne les fait encore. Choisissez un enseignant sur autant de lignes que vous voulez, puis appuyez sur Enregistrer. Pour donner toutes les lignes affichées au même enseignant (par exemple tous les cours d'EPS), choisissez-le dans « Même enseignant pour toutes les lignes affichées ».",
+    "none": "Tous les cours ont un enseignant.",
+    "noneHere": "Aucun cours sans enseignant pour ce choix.",
+    "sameForAll": "Même enseignant pour toutes les lignes affichées",
+    "when": "Quand",
+    "save": "Enregistrer",
+    "saved": "Enregistré : ces cours sont maintenant dans la semaine des enseignants choisis.",
+    "savedClash": "Enregistré. Attention : certains de ces cours tombent à la même heure qu'un autre cours du même enseignant. Vérifiez sa semaine.",
+    "nothingPicked": "Choisissez un enseignant sur au moins une ligne.",
+    "assignOne": "Attribuer un enseignant",
+    "listButton": "Cours sans enseignant ({n})"
   }
 }

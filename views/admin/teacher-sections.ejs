@@ -29,7 +29,7 @@
     <tbody><% classes.forEach(function (c) { var todo = c.missing.length + c.noSlots.length; %><tr class="<%= todo || !c.links.length ? 'row-warn' : '' %>">
       <td><strong><%= c.name %></strong></td>
       <td class="num"><%= c.hours ? fmt.number(c.hours) : '—' %></td>
-      <td class="small"><% if (!c.links.length) { %><span class="muted"><%= t('teachers.noneYet') %></span><% } else { c.links.forEach(function (l, i) { %><%= i ? ' · ' : '' %><%= ln(l, 'subject') %>: <a href="/admin/teachers/<%= l.teacher_id %>"><%= l.full_name %></a><% }) } %></td>
+      <td class="small"><% if (!c.links.length) { %><span class="muted"><%= t('teachers.noneYet') %></span><% } else { c.links.forEach(function (l, i) { %><%= i ? ' · ' : '' %><%= ln(l, 'subject') %>: <% if (l.is_vacancy) { %><a class="badge badge-pending" href="/admin/teachers/vacant?class=<%= l.class_id %>#a-<%= l.id %>"><%= t('vacant.assignOne') %></a><% } else { %><a href="/admin/teachers/<%= l.teacher_id %>"><%= l.full_name %></a><% } %><% }) } %></td>
       <td class="small"><% if (!todo && c.links.length) { %><span class="badge badge-held"><span aria-hidden="true">✓</span> <%= t('teachers.complete') %></span><% } %>
         <% c.missing.forEach(function (m) { %><span class="badge badge-missed"><%= t('teachers.noTeacherFor', { subject: ln(m, 'subject') }) %></span> <% }) %>
         <% c.noSlots.forEach(function (l) { %><span class="badge badge-planned"><%= t('teachers.noHoursFor', { subject: ln(l, 'subject'), name: l.full_name }) %></span> <% }) %></td>
