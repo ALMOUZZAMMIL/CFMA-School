@@ -42,6 +42,22 @@
 </section>
 </div>
 
+<section class="card" id="teaching">
+  <h2><%= t('teachers.teachTitle') %></h2>
+  <% if (!taught.length) { %><p class="muted"><%= t('teachers.teachNone') %></p><% } else { %>
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th><%= t('common.section') %></th><th><%= t('common.subject') %></th><th><%= t('common.class') %></th><th class="num"><%= t('teachers.teachLessons') %></th><th class="no-print"></th></tr></thead>
+    <tbody><% taught.forEach(function (a) { %><tr><td><%= ln(a, 'section') %></td><td><%= ln(a, 'subject') %></td><td><%= a.class_name %></td><td class="num"><%= a.slots %></td>
+      <td class="no-print"><% if (!a.slots) { %><form method="post" action="/admin/teachers/<%= tch.id %>/teaching/<%= a.id %>/delete" class="inline" data-confirm="<%= t('common.confirmDelete') %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger"><%= t('common.delete') %></button></form><% } %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+  <form method="post" action="/admin/teachers/<%= tch.id %>/teaching" class="form no-print">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <%- include('../partials/teach-fields', { prefix: 'tch-', body: values.body }) %>
+    <button class="btn btn-primary"><%= t('teachers.teachSave') %></button>
+  </form>
+</section>
+
 <section class="card" id="week">
   <div class="card-head"><h2><%= t('teachers.week') %></h2>
     <% if (terms.length) { %><form method="get" class="filters no-print"><label><%= t('common.term') %><select name="term"><% terms.forEach(function (tm) { %><option value="<%= tm.id %>" <%= tm.id === termId ? 'selected' : '' %>><%= tm.name %></option><% }) %></select></label><button class="btn btn-small"><%= t('common.show') %></button></form><% } %></div>
@@ -85,6 +101,5 @@
     <button class="btn btn-primary"><%= t('teachers.addLessonButton') %></button>
   </form>
   <% } %>
-  <% if (taught.length) { %><h3><%= t('teachers.teaches') %></h3><ul class="list small"><% taught.forEach(function (a) { %><li><%= a.class_name %> · <%= ln(a, 'subject') %> <span class="muted">(<%= t('teachers.slotCount', { n: a.slots }) %>)</span></li><% }) %></ul><% } %>
 </section>
 <%- include('../partials/foot') %>

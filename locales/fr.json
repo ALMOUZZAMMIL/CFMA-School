@@ -1542,6 +1542,20 @@
     "importNewClasses": "{n} nouvelle(s) classe(s)",
     "importNewLessons": "{n} nouveau(x) créneau(x) (chaque trimestre compté)",
     "importCode": "Code",
-    "importHours": "Heures par semaine"
+    "importHours": "Heures par semaine",
+    "teachTitle": "Ce qu’il ou elle enseigne",
+    "teachHelp": "Choisissez la section, puis chaque matière avec ses classes. Les heures de la semaine s’ajoutent ensuite, comme cours.",
+    "teachAnySection": "Toutes les sections",
+    "teachClasses": "Classes",
+    "teachMulti": "Pour choisir plusieurs classes, maintenez Ctrl (Cmd sur Mac) en cliquant.",
+    "teachColumn": "Section · matières",
+    "teachNone": "Aucune matière ni classe pour l’instant.",
+    "teachLessons": "Cours dans la semaine",
+    "teachSave": "Enregistrer ce qu’il ou elle enseigne",
+    "teachNeedSubject": "Choisissez la matière pour ces classes.",
+    "teachNeedClass": "Choisissez au moins une classe pour cette matière.",
+    "teachWrongClass": "Une classe choisie n’est pas dans cette section.",
+    "teachNothing": "Choisissez d’abord une matière et ses classes.",
+    "teachInUse": "Cette classe et cette matière ont déjà des cours ou des relevés : retirez d’abord les cours."
   }
 }

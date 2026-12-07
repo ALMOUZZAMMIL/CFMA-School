@@ -1,0 +1,30 @@
+<%
+  // Section, then up to teachRows lines "subject + classes". Used by "Add a teacher" and by the
+  // teacher's page. b = the submitted form when it is shown again with an error.
+  var b = (typeof body !== 'undefined' && body) || {};
+  var picked = function (name) { var v = b[name]; return Array.isArray(v) ? v.map(String) : v ? [String(v)] : []; };
+  var sel = String(b.section_id || '');
+%>
+<fieldset class="teach-fields" data-teach>
+  <legend><%= t('teachers.teachTitle') %></legend>
+  <p class="help"><%= t('teachers.teachHelp') %></p>
+  <label for="<%= prefix %>section"><%= t('common.section') %></label>
+  <select id="<%= prefix %>section" name="section_id" data-teach-section>
+    <option value=""><%= t('teachers.teachAnySection') %></option>
+    <% sections.forEach(function (se) { %><option value="<%= se.id %>" <%= sel === String(se.id) ? 'selected' : '' %>><%= ln(se) %></option><% }) %>
+  </select>
+  <div class="teach-rows">
+  <% for (var i = 1; i <= teachRows; i++) { var subj = picked('subject_' + i)[0] || ''; var cls = picked('classes_' + i); %>
+    <div class="teach-row">
+      <div><label for="<%= prefix %>subject_<%= i %>"><%= t('common.subject') %> <%= i %></label>
+        <select id="<%= prefix %>subject_<%= i %>" name="subject_<%= i %>"><option value=""><%= t('common.choose') %></option><% subjects.forEach(function (s) { %><option value="<%= s.id %>" <%= subj === String(s.id) ? 'selected' : '' %>><%= ln(s) %></option><% }) %></select></div>
+      <div role="group" aria-label="<%= t('teachers.teachClasses') %> <%= i %>"><span class="label"><%= t('teachers.teachClasses') %></span>
+        <div class="teach-classes" data-teach-classes>
+        <% sections.forEach(function (se) { var list = teachClasses.filter(function (c) { return c.section_id === se.id; }); if (!list.length) return; %>
+          <div class="teach-group" data-section="<%= se.id %>"><span class="teach-group-name small muted"><%= ln(se) %></span>
+          <% list.forEach(function (c) { %><label class="check teach-class"><input type="checkbox" name="classes_<%= i %>" value="<%= c.id %>" <%= cls.indexOf(String(c.id)) >= 0 ? 'checked' : '' %>> <%= c.name %></label><% }) %></div>
+        <% }) %></div></div>
+    </div>
+  <% } %>
+  </div>
+</fieldset>
