@@ -152,7 +152,9 @@ function importTimetable(d, tt, yearId, names, stats) {
   const teacherIds = {};
   for (const t of tt.teachers || []) {
     // Accounts are found again by their import code (kept in the username), so names can change.
-    const realName = names[t.code];
+    // The name comes from the private names file, or from the timetable file itself (a file
+    // uploaded in Administration > Teachers > Import carries the names; it is never committed).
+    const realName = names[t.code] || (typeof t.name === 'string' && t.name.trim().slice(0, 120)) || null;
     const username = realName ? `${slug(realName)}.${t.code.toLowerCase()}` : `prof.${t.code.toLowerCase()}`;
     const ex = d.prepare("SELECT id FROM users WHERE role = 'teacher' AND (username = ? OR username LIKE ?)").get(username, `%.${t.code.toLowerCase()}`);
     if (ex) {

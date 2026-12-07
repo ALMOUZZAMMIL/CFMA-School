@@ -5,6 +5,7 @@
 //
 //   /admin/teachers       every teacher: classes, hours a week, staff number, fingerprint;
 //                         "Add a teacher" (name, phone, staff number).
+//   /admin/teachers/import  load a timetable file (several teachers and their weeks at once).
 //   /admin/teachers/:id   their week, lessons to add or remove, their details, the fingerprint.
 //
 // Area 'timetable' (Principal, Director of studies...). The fingerprint buttons also need the
@@ -19,6 +20,7 @@ const sync = require('../../scanner-sync');
 const timetableGrid = require('../../timetable-grid');
 const { Validator, int, str, isTime, minutesBetween } = require('../../util');
 const { back, createUser } = require('./shared');
+const schoolImport = require('../../school-import');
 
 const r = express.Router();
 r.use('/admin', require('./shared').adminGuard);
@@ -96,6 +98,59 @@ r.post('/admin/teachers', (req, res) => {
   // Put the new teacher on the scanners straight away (their name and number).
   sync.sendTeachers({ userIds: [created.id], by: req.user.id });
   renderTeacher(req, res, loadTeacher(created.id), { created: { username, password: created.password } });
+});
+
+/* ---------- Import a timetable file ---------- */
+
+// A timetable file (the same JSON as school-data/timetable-*.json, with each teacher's name) puts
+// many teachers and their weeks in at once. "Check" runs the import and undoes it, to show what
+// would change; "Import" keeps it. Running the same file again changes nothing (teachers are
+// found again by their code, lessons are not doubled).
+function readTimetable(text) {
+  let tt;
+  try { tt = JSON.parse(text); } catch { return { error: 'teachers.importBadJson' }; }
+  if (!tt || typeof tt !== 'object' || !Array.isArray(tt.entries) || !Array.isArray(tt.teachers) || !Array.isArray(tt.periods)) return { error: 'teachers.importBadFile' };
+  return { tt };
+}
+
+function runImport(tt, keep) {
+  const d = db.get();
+  const data = { calendars: [], timetables: [tt], programmes: [], teacherNames: {} };
+  const CHECK_ONLY = new Error('check only');
+  let stats;
+  try {
+    // One transaction: kept for "Import", undone for "Check" (the import's own transaction nests).
+    d.transaction(() => {
+      stats = schoolImport.importAll(d, data);
+      if (!keep) throw CHECK_ONLY;
+    })();
+  } catch (e) {
+    if (e !== CHECK_ONLY) return { failed: String(e.message || e).slice(0, 300) };
+  }
+  return { stats };
+}
+
+const importView = (req, res, extra = {}, status = 200) => res.status(status).render('admin/teachers-import', {
+  title: req.t('teachers.importTitle'), text: '', result: null, failed: null, errors: [], kept: false, ...extra,
+});
+
+r.get('/admin/teachers/import', (req, res) => importView(req, res));
+
+r.post('/admin/teachers/import', (req, res) => {
+  const text = String(req.body.file || '').trim();
+  if (!text) return importView(req, res, { errors: [{ key: 'teachers.importEmpty' }] }, 400);
+  const { tt, error } = readTimetable(text);
+  if (error) return importView(req, res, { text, errors: [{ key: error }] }, 400);
+  const keep = req.body.action === 'import';
+  const { stats, failed } = runImport(tt, keep);
+  if (failed) return importView(req, res, { text, failed }, 400);
+  const teachers = tt.teachers.map((x) => ({ code: x.code, name: x.name || '', lessons: tt.entries.filter((e) => e.teacher === x.code).reduce((n, e) => n + (e.periods || []).length * (e.classes || []).length, 0) }));
+  if (keep) {
+    db.audit({ entity: 'timetable', action: 'import', userId: req.user.id, after: { source: String(tt.source || '').slice(0, 200), ...stats } });
+    // New teachers have staff numbers only once given one; the scanner list is refreshed for all.
+    sync.sendTeachers({ by: req.user.id });
+  }
+  importView(req, res, { text: keep ? '' : text, result: { stats, teachers, source: String(tt.source || '') }, kept: keep });
 });
 
 /* ---------- By section ---------- */
