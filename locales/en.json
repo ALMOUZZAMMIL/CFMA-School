@@ -1325,7 +1325,9 @@
     "avgArrival": "Usual arrival",
     "avgDeparture": "Usual departure",
     "eachDay": "Each day",
-    "showDays": "Show the days"
+    "showDays": "Show the days",
+    "panLeft": "Show the classes on the left",
+    "panRight": "Show the classes on the right"
   },
   "calendar": {
     "title": "School calendar",

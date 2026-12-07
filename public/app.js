@@ -244,4 +244,13 @@
     section.addEventListener('change', apply);
     apply();
   });
+
+  // Class day calendar: the ‹ › buttons move the grid left and right by most of its width.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pan]'), function (btn) {
+    var box = document.querySelector('[data-pan-box]');
+    if (!box) return;
+    btn.addEventListener('click', function () {
+      box.scrollBy({ left: Number(btn.getAttribute('data-pan')) * Math.max(160, box.clientWidth * 0.8), behavior: 'smooth' });
+    });
+  });
 })();

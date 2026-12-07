@@ -1325,7 +1325,9 @@
     "avgArrival": "Arrivée habituelle",
     "avgDeparture": "Départ habituel",
     "eachDay": "Chaque jour",
-    "showDays": "Voir les jours"
+    "showDays": "Voir les jours",
+    "panLeft": "Voir les classes à gauche",
+    "panRight": "Voir les classes à droite"
   },
   "calendar": {
     "title": "Calendrier scolaire",

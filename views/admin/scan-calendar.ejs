@@ -22,11 +22,13 @@
 <% if (!columns.length || !columns.some(function (c) { return c.lessons.length; })) { %>
   <div class="empty"><p><%= t('teaching.noSlots') %></p></div>
 <% } else { %>
-<div class="tg-scroll" tabindex="0" role="region" aria-label="<%= t('scanner.calendarTitle') %>">
+<div class="tg-pan no-print"><button type="button" class="btn btn-small" data-pan="-1" aria-label="<%= t('scanner.panLeft') %>" title="<%= t('scanner.panLeft') %>">‹</button><button type="button" class="btn btn-small" data-pan="1" aria-label="<%= t('scanner.panRight') %>" title="<%= t('scanner.panRight') %>">›</button></div>
+<div class="tg-scroll" tabindex="0" role="region" aria-label="<%= t('scanner.calendarTitle') %>" data-pan-box>
   <div class="tg <%= classId ? 'tg-single' : '' %>">
     <div class="tg-col tg-axis" aria-hidden="true">
       <div class="tg-head"></div>
       <% hours.forEach(function (h) { %><div class="tg-hourlabel gs-<%= h.row %> gl-12"><%= h.label %></div><% }) %>
+      <% if (nowRow) { %><div class="tg-nowlabel gs-<%= nowRow %>" aria-hidden="true"><%= nowLabel %></div><% } %>
       <div class="tg-end gs-<%= endRow %>"></div>
     </div>
     <% columns.forEach(function (c) { %>
