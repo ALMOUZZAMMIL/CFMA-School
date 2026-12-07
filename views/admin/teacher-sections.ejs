@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/teachers">← <%= t('teachers.title') %></a></p>
+<div class="page-head"><h1><%= t('teachers.bySection') %><%= section ? ' · ' + ln(section) : '' %></h1></div>
+<p class="help"><%= t('teachers.bySectionHelp') %></p>
+<nav class="period-tabs no-print" aria-label="<%= t('common.section') %>"><% sections.forEach(function (se) { %><a class="btn btn-small<%= section && se.id === section.id ? ' btn-primary' : '' %>" href="/admin/teachers/sections?section=<%= se.id %>"<%= section && se.id === section.id ? ' aria-current="page"' : '' %>><%= ln(se) %></a><% }) %></nav>
+<% if (!section) { %><div class="empty"><p><%= t('teachers.none') %></p></div><% } else { %>
+<% if (term) { %><p class="small muted"><%= t('teachers.hoursFor', { term: term.name }) %></p><% } %>
+
+<section class="card">
+  <h2><%= t('teachers.sectionTeachers', { n: teachers.length }) %></h2>
+  <% if (!teachers.length) { %><p class="muted"><%= t('teachers.sectionNoTeachers') %></p><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('common.teacher') %></th><th><%= t('teachers.subjects') %></th><th><%= t('teachers.classes') %></th><th class="num"><%= t('teachers.hoursHere') %></th><th class="num"><%= t('teachers.hoursAll') %></th></tr></thead>
+    <tbody><% teachers.forEach(function (x) { %><tr>
+      <td><a href="/admin/teachers/<%= x.id %>"><%= x.full_name %></a></td>
+      <td class="small"><%= x.subjects.map(function (s) { return ln(s, 'subject'); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') %></td>
+      <td class="small"><%= x.classes.join(', ') %></td>
+      <td class="num"><%= fmt.number(x.hours) %></td>
+      <td class="num"><%= fmt.number(x.allHours) %></td></tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<section class="card print-break">
+  <h2><%= t('teachers.sectionClasses') %></h2>
+  <% if (!classes.length) { %><p class="muted"><%= t('teachers.sectionNoClasses') %></p><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('common.class') %></th><th class="num"><%= t('teachers.hoursWeek') %></th><th><%= t('teachers.whoTeaches') %></th><th><%= t('teachers.toFill') %></th></tr></thead>
+    <tbody><% classes.forEach(function (c) { var todo = c.missing.length + c.noSlots.length; %><tr class="<%= todo || !c.links.length ? 'row-warn' : '' %>">
+      <td><strong><%= c.name %></strong></td>
+      <td class="num"><%= c.hours ? fmt.number(c.hours) : '—' %></td>
+      <td class="small"><% if (!c.links.length) { %><span class="muted"><%= t('teachers.noneYet') %></span><% } else { c.links.forEach(function (l, i) { %><%= i ? ' · ' : '' %><%= ln(l, 'subject') %>: <a href="/admin/teachers/<%= l.teacher_id %>"><%= l.full_name %></a><% }) } %></td>
+      <td class="small"><% if (!todo && c.links.length) { %><span class="badge badge-held"><span aria-hidden="true">✓</span> <%= t('teachers.complete') %></span><% } %>
+        <% c.missing.forEach(function (m) { %><span class="badge badge-missed"><%= t('teachers.noTeacherFor', { subject: ln(m, 'subject') }) %></span> <% }) %>
+        <% c.noSlots.forEach(function (l) { %><span class="badge badge-planned"><%= t('teachers.noHoursFor', { subject: ln(l, 'subject'), name: l.full_name }) %></span> <% }) %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<% } %>
+<%- include('../partials/foot') %>

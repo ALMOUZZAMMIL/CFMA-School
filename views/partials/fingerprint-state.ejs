@@ -1,0 +1,6 @@
+<%# Fingerprint state of one teacher on the scanner: fp is the latest 'enroll' instruction (or null). %>
+<% if (!pin) { %><span class="small muted"><%= t('teachers.fpNoPin') %></span>
+<% } else if (!fp) { %><span class="badge badge-none"><%= t('teachers.fpNotTaken') %></span>
+<% } else if (fp.status === 'done') { %><span class="badge badge-held"><span aria-hidden="true">✓</span> <%= t('teachers.fpDone') %></span>
+<% } else if (fp.status === 'failed') { %><span class="badge badge-missed"><span aria-hidden="true">!</span> <%= t('teachers.fpFailed') %></span>
+<% } else { %><span class="badge badge-planned"><span aria-hidden="true">◷</span> <%= t('teachers.fpWaiting') %></span><% } %>

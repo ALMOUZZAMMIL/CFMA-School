@@ -1,0 +1,278 @@
+'use strict';
+// Administration: Teachers. One place to add a teacher, build their weekly timetable and take
+// their fingerprint on the scanner, without going through Accounts, Timetable and Scanner one
+// after the other.
+//
+//   /admin/teachers       every teacher: classes, hours a week, staff number, fingerprint;
+//                         "Add a teacher" (name, phone, staff number).
+//   /admin/teachers/:id   their week, lessons to add or remove, their details, the fingerprint.
+//
+// Area 'timetable' (Principal, Director of studies...). The fingerprint buttons also need the
+// scanner set-up area (scannerSetup), checked on each request.
+const express = require('express');
+const { groupByClassLevel } = require('../../class-groups');
+const db = require('../../db');
+const auth = require('../../auth');
+const positions = require('../../positions');
+const scanner = require('../../scanner');
+const sync = require('../../scanner-sync');
+const timetableGrid = require('../../timetable-grid');
+const { Validator, int, str, isTime, minutesBetween } = require('../../util');
+const { back, createUser } = require('./shared');
+
+const r = express.Router();
+r.use('/admin', require('./shared').adminGuard);
+
+const PIN = /^[0-9]{1,9}$/;
+const PHONE = /^[+\d][\d\s-]{5,20}$/;
+
+function currentTerm(yearId, today) {
+  const terms = db.get().prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(yearId);
+  return { terms, current: terms.find((t) => today >= t.start_date && today <= t.end_date) || terms.find((t) => t.start_date > today) || terms[terms.length - 1] };
+}
+
+// "Ngono Marie-Claire" -> "ngono.marie-claire", then ngono.marie-claire2... if taken.
+function usernameFor(fullName) {
+  const words = String(fullName).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean);
+  let base = (words.length > 1 ? `${words[0]}.${words[words.length - 1]}` : words[0] || 'enseignant').slice(0, 34);
+  if (base.length < 3) base = `${base}.ens`;
+  const taken = db.get().prepare('SELECT 1 FROM users WHERE username = ?');
+  let name = base;
+  for (let i = 2; taken.get(name); i++) name = `${base}${i}`;
+  return name;
+}
+
+function pinFree(pin, exceptId = 0) {
+  return !db.get().prepare('SELECT 1 FROM users WHERE scanner_pin = ? AND id != ?').get(pin, exceptId);
+}
+
+const loadTeacher = (id) => db.get().prepare("SELECT * FROM users WHERE id = ? AND role = 'teacher'").get(id);
+const canScanner = (user) => positions.can(user, 'scannerSetup', 'full');
+
+/* ---------- List ---------- */
+
+function renderList(req, res, { errors = [], values = {}, status = 200 } = {}) {
+  const year = res.locals.year;
+  const { current } = year ? currentTerm(year.id, res.locals.today) : {};
+  const q = str(req.query.q, 80);
+  const rows = db.get().prepare(`SELECT u.id, u.full_name, u.phone, u.scanner_pin, u.office_staff, u.position,
+      (SELECT COUNT(DISTINCT ta.class_id) FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.teacher_id = u.id AND c.year_id = @year) AS classes,
+      (SELECT COALESCE(SUM((CAST(substr(ts.end_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.end_time, 4, 2) AS INTEGER))
+        - (CAST(substr(ts.start_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.start_time, 4, 2) AS INTEGER))), 0)
+        FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = u.id AND ts.term_id = @term) AS minutes
+    FROM users u WHERE u.role = 'teacher' AND (@q = '' OR u.full_name LIKE '%' || @q || '%' OR u.scanner_pin = @q)
+    ORDER BY u.full_name`).all({ year: year ? year.id : 0, term: current ? current.id : 0, q });
+  const state = sync.stateByTeacher();
+  rows.forEach((x) => { x.fingerprint = (state[x.id] || {}).enroll || null; });
+  res.status(status).render('admin/teachers', {
+    title: req.t('teachers.title'), rows, q, term: current || null, errors, values: { pin: sync.nextPin(), ...values },
+  });
+}
+
+r.get('/admin/teachers', (req, res) => renderList(req, res));
+
+// Add a teacher: only the name is needed. A username is made from the name; the teacher signs
+// in only when the school allows teachers to (Settings > Teachers).
+r.post('/admin/teachers', (req, res) => {
+  const values = { full_name: str(req.body.full_name, 120), phone: str(req.body.phone, 30), pin: str(req.body.pin, 9).replace(/^0+(?=\d)/, ''), office: req.body.office === '1' };
+  const v = new Validator().required(values.full_name, 'full_name');
+  if (values.full_name) v.check(values.full_name.length >= 3, 'full_name', 'validation.checkFields');
+  if (values.phone) v.check(PHONE.test(values.phone), 'phone', 'validation.phone');
+  if (values.pin) {
+    v.check(PIN.test(values.pin), 'pin', 'scanner.pinInvalid');
+    if (PIN.test(values.pin)) v.check(pinFree(values.pin), 'pin', 'scanner.pinDuplicate');
+  }
+  if (!v.ok) return renderList(req, res, { errors: v.errors, values, status: 400 });
+  const username = usernameFor(values.full_name);
+  let created;
+  db.get().transaction(() => {
+    created = createUser({ username, full_name: values.full_name, role: 'teacher', language: res.locals.lang || 'fr', phone: values.phone }, req.user.id);
+    if (values.office) db.get().prepare('UPDATE users SET office_staff = 1 WHERE id = ?').run(created.id);
+    const pin = values.pin || sync.nextPin();
+    scanner.setPin(created.id, pin);
+    db.audit({ entity: 'user', entityId: created.id, action: 'scanner_pin', userId: req.user.id, after: { scanner_pin: pin } });
+  })();
+  // Put the new teacher on the scanners straight away (their name and number).
+  sync.sendTeachers({ userIds: [created.id], by: req.user.id });
+  renderTeacher(req, res, loadTeacher(created.id), { created: { username, password: created.password } });
+});
+
+/* ---------- By section ---------- */
+
+// For one section: every teacher who teaches there (classes, subjects, hours a week there and
+// in all), and every class with its hours a week and the subjects that still have no teacher
+// (taught in another class of the same level of this section, but not in this one). This shows
+// where a teacher is missing or overloaded.
+r.get('/admin/teachers/sections', (req, res) => {
+  const year = res.locals.year;
+  const d = db.get();
+  const sections = d.prepare('SELECT * FROM sections ORDER BY id').all();
+  const sectionId = int(req.query.section) || (sections[0] && sections[0].id);
+  const section = sections.find((x) => x.id === sectionId);
+  const { current } = year ? currentTerm(year.id, res.locals.today) : {};
+  if (!year || !section) return res.render('admin/teacher-sections', { title: req.t('teachers.bySection'), sections, section: null, teachers: [], classes: [], term: null });
+  const termId = current ? current.id : 0;
+  const mins = `COALESCE(SUM((CAST(substr(ts.end_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.end_time, 4, 2) AS INTEGER))
+    - (CAST(substr(ts.start_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.start_time, 4, 2) AS INTEGER))), 0)`;
+  const links = d.prepare(`SELECT ta.id, ta.teacher_id, ta.class_id, ta.subject_id, u.full_name, c.name AS class_name, c.level,
+      s.name_en AS subject_en, s.name_fr AS subject_fr,
+      (SELECT ${mins} FROM timetable_slots ts WHERE ts.assignment_id = ta.id AND ts.term_id = @term) AS minutes
+    FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
+    WHERE c.year_id = @year AND c.section_id = @section ORDER BY u.full_name, c.name`).all({ year: year.id, section: section.id, term: termId });
+  const totalOf = d.prepare(`SELECT ${mins} AS m FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id
+    JOIN classes c ON c.id = ta.class_id WHERE ta.teacher_id = ? AND ts.term_id = ? AND c.year_id = ?`);
+  const h = (m) => Math.round((m / 60) * 10) / 10;
+  const teachers = new Map();
+  for (const l of links) {
+    const x = teachers.get(l.teacher_id) || { id: l.teacher_id, full_name: l.full_name, classes: new Set(), subjects: new Map(), minutes: 0 };
+    x.classes.add(l.class_name);
+    x.subjects.set(l.subject_id, l);
+    x.minutes += l.minutes;
+    teachers.set(l.teacher_id, x);
+  }
+  const teacherRows = [...teachers.values()].map((x) => ({
+    id: x.id, full_name: x.full_name, classes: [...x.classes], subjects: [...x.subjects.values()],
+    hours: h(x.minutes), allHours: h(totalOf.get(x.id, termId, year.id).m),
+  }));
+  const classes = d.prepare('SELECT id, name, level FROM classes WHERE year_id = ? AND section_id = ? ORDER BY level, name').all(year.id, section.id);
+  const classRows = classes.map((c) => {
+    const mine = links.filter((l) => l.class_id === c.id);
+    const have = new Set(mine.map((l) => l.subject_id));
+    // Subjects taught in another class of the same level here, missing in this class.
+    const missing = new Map();
+    for (const l of links) if (l.level === c.level && l.class_id !== c.id && !have.has(l.subject_id)) missing.set(l.subject_id, l);
+    return {
+      ...c, links: mine, hours: h(mine.reduce((n, l) => n + l.minutes, 0)),
+      noSlots: mine.filter((l) => !l.minutes), missing: [...missing.values()],
+    };
+  });
+  res.render('admin/teacher-sections', { title: req.t('teachers.bySection'), sections, section, teachers: teacherRows, classes: classRows, term: current || null });
+});
+
+/* ---------- One teacher ---------- */
+
+function renderTeacher(req, res, t, { created = null, errors = [], values = {}, status = 200 } = {}) {
+  const year = res.locals.year;
+  const d = db.get();
+  const { terms, current } = year ? currentTerm(year.id, res.locals.today) : { terms: [] };
+  const termId = int(req.query.term) || (current && current.id) || null;
+  const slots = termId ? d.prepare(`SELECT ts.*, ta.subject_id, ta.class_id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr, u.full_name AS teacher_name
+    FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id
+    JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
+    WHERE ta.teacher_id = ? AND ts.term_id = ? ORDER BY ts.day_of_week, ts.start_time`).all(t.id, termId) : [];
+  let bell = null;
+  try { bell = JSON.parse((d.prepare("SELECT value FROM settings WHERE key = 'bell_schedule'").get() || {}).value || 'null'); } catch { bell = null; }
+  const classes = year ? d.prepare(`SELECT c.id, c.name, c.level, c.section_id, se.code AS section_code, se.name_en AS section_en, se.name_fr AS section_fr
+    FROM classes c JOIN sections se ON se.id = c.section_id WHERE c.year_id = ?
+    ORDER BY CASE se.code WHEN 'ANG' THEN 1 WHEN 'GEN' THEN 2 WHEN 'TECH' THEN 3 ELSE 4 END, c.name`).all(year.id) : [];
+  const taught = year ? d.prepare(`SELECT ta.id, c.name AS class_name, s.name_en AS subject_en, s.name_fr AS subject_fr,
+      (SELECT COUNT(*) FROM timetable_slots ts WHERE ts.assignment_id = ta.id) AS slots
+    FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id
+    WHERE ta.teacher_id = ? AND c.year_id = ? ORDER BY c.name, s.name_fr`).all(t.id, year.id) : [];
+  const minutes = slots.reduce((n, s) => n + minutesBetween(s.start_time, s.end_time), 0);
+  const state = sync.stateByTeacher()[t.id] || {};
+  const devices = d.prepare("SELECT id, name, serial, last_seen_at FROM scan_devices WHERE status = 'active' ORDER BY last_seen_at DESC").all();
+  res.status(status).render('admin/teacher', {
+    title: t.full_name, tch: t, created, errors, values, terms, termId, slots, grid: timetableGrid.build(slots, bell),
+    groups: groupByClassLevel(classes), subjects: d.prepare('SELECT * FROM subjects WHERE active = 1 ORDER BY name_fr').all(),
+    taught, hours: Math.round((minutes / 60) * 10) / 10, fingerprint: state, devices, canScanner: canScanner(req.user),
+  });
+}
+
+r.get('/admin/teachers/:id', (req, res) => {
+  const t = loadTeacher(int(req.params.id));
+  if (!t) return auth.notFound(req, res);
+  renderTeacher(req, res, t);
+});
+
+// Name, phone, staff number, administration office.
+r.post('/admin/teachers/:id', (req, res) => {
+  const t = loadTeacher(int(req.params.id));
+  if (!t) return auth.notFound(req, res);
+  const values = { full_name: str(req.body.full_name, 120), phone: str(req.body.phone, 30) || null, pin: str(req.body.pin, 9).replace(/^0+(?=\d)/, '') || null, office: req.body.office === '1' ? 1 : 0 };
+  const v = new Validator().required(values.full_name, 'full_name');
+  if (values.phone) v.check(PHONE.test(values.phone), 'phone', 'validation.phone');
+  if (values.pin) {
+    v.check(PIN.test(values.pin), 'pin', 'scanner.pinInvalid');
+    if (PIN.test(values.pin)) v.check(pinFree(values.pin, t.id), 'pin', 'scanner.pinDuplicate');
+  }
+  if (!v.ok) return renderTeacher(req, res, t, { errors: v.errors, values, status: 400 });
+  const before = { full_name: t.full_name, phone: t.phone, scanner_pin: t.scanner_pin, office_staff: t.office_staff };
+  db.get().transaction(() => {
+    db.get().prepare('UPDATE users SET full_name = ?, phone = ?, office_staff = ? WHERE id = ?').run(values.full_name, values.phone, values.office, t.id);
+    if ((t.scanner_pin || null) !== values.pin) scanner.setPin(t.id, values.pin);
+    db.audit({ entity: 'user', entityId: t.id, action: 'update', userId: req.user.id, before, after: { full_name: values.full_name, phone: values.phone, scanner_pin: values.pin, office_staff: values.office } });
+  })();
+  if (values.pin && (values.pin !== t.scanner_pin || values.full_name !== t.full_name)) sync.sendTeachers({ userIds: [t.id], by: req.user.id });
+  back(res, `/admin/teachers/${t.id}`, 'ok', 'common.saved');
+});
+
+// Add a lesson to the teacher's week: class, subject, day and times, for one term or all of
+// them. The class-subject link (teaching assignment) is made if it does not exist yet.
+r.post('/admin/teachers/:id/lessons', (req, res) => {
+  const t = loadTeacher(int(req.params.id));
+  const year = res.locals.year;
+  if (!t || !year) return auth.notFound(req, res);
+  const v = {
+    class_id: int(req.body.class_id), subject_id: int(req.body.subject_id), day_of_week: int(req.body.day_of_week),
+    start_time: str(req.body.start_time, 5), end_time: str(req.body.end_time, 5), room: str(req.body.room, 40) || null,
+  };
+  const termSel = req.body.term_id === 'all' ? 'all' : int(req.body.term_id);
+  const url = `/admin/teachers/${t.id}${typeof termSel === 'number' ? `?term=${termSel}` : ''}#week`;
+  const d = db.get();
+  const terms = d.prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(year.id);
+  const termIds = termSel === 'all' ? terms.map((x) => x.id) : terms.filter((x) => x.id === termSel).map((x) => x.id);
+  const valid = v.class_id && v.subject_id && termIds.length && v.day_of_week >= 1 && v.day_of_week <= 7
+    && isTime(v.start_time) && isTime(v.end_time) && minutesBetween(v.start_time, v.end_time) > 0
+    && d.prepare('SELECT 1 FROM classes WHERE id = ? AND year_id = ?').get(v.class_id, year.id)
+    && d.prepare('SELECT 1 FROM subjects WHERE id = ?').get(v.subject_id);
+  if (!valid) return back(res, url, 'error', 'validation.checkFields');
+  // Same teacher or same class busy at an overlapping time in one of those terms.
+  const clash = d.prepare(`SELECT c.name AS class_name, u.full_name FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id
+    JOIN classes c ON c.id = ta.class_id JOIN users u ON u.id = ta.teacher_id
+    WHERE ts.term_id IN (${termIds.join(',')}) AND ts.day_of_week = @day_of_week AND ts.start_time < @end_time AND ts.end_time > @start_time
+    AND (ta.teacher_id = @teacher_id OR ta.class_id = @class_id) LIMIT 1`).get({ ...v, teacher_id: t.id });
+  if (clash) return back(res, url, 'error', 'admin.slotClash');
+  d.transaction(() => {
+    d.prepare('INSERT OR IGNORE INTO teaching_assignments (teacher_id, class_id, subject_id) VALUES (?, ?, ?)').run(t.id, v.class_id, v.subject_id);
+    const a = d.prepare('SELECT id FROM teaching_assignments WHERE teacher_id = ? AND class_id = ? AND subject_id = ?').get(t.id, v.class_id, v.subject_id);
+    const ins = d.prepare('INSERT INTO timetable_slots (assignment_id, term_id, day_of_week, start_time, end_time, room) VALUES (?, ?, ?, ?, ?, ?)');
+    for (const termId of termIds) {
+      const info = ins.run(a.id, termId, v.day_of_week, v.start_time, v.end_time, v.room);
+      db.audit({ entity: 'timetable_slot', entityId: Number(info.lastInsertRowid), action: 'create', userId: req.user.id, after: { ...v, assignment_id: a.id, term_id: termId } });
+    }
+  })();
+  back(res, url, 'ok', 'common.saved');
+});
+
+r.post('/admin/teachers/:id/lessons/:sid/delete', (req, res) => {
+  const t = loadTeacher(int(req.params.id));
+  if (!t) return auth.notFound(req, res);
+  const s = db.get().prepare(`SELECT ts.* FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id
+    WHERE ts.id = ? AND ta.teacher_id = ?`).get(int(req.params.sid), t.id);
+  if (!s) return auth.notFound(req, res);
+  const url = `/admin/teachers/${t.id}?term=${s.term_id}#week`;
+  // Recorded lessons keep pointing at the slot, so a slot already used stays.
+  if (db.get().prepare('SELECT 1 FROM class_sessions WHERE slot_id = ?').get(s.id)) return back(res, url, 'error', 'admin.slotInUse');
+  db.get().prepare('DELETE FROM timetable_slots WHERE id = ?').run(s.id);
+  db.audit({ entity: 'timetable_slot', entityId: s.id, action: 'delete', userId: req.user.id, before: s });
+  back(res, url, 'ok', 'common.deleted');
+});
+
+// Fingerprint: put the teacher on the scanner, or ask the scanner to take their finger now.
+r.post('/admin/teachers/:id/fingerprint', (req, res) => {
+  const t = loadTeacher(int(req.params.id));
+  if (!t) return auth.notFound(req, res);
+  if (!canScanner(req.user)) return auth.forbidden(req, res);
+  const url = `/admin/teachers/${t.id}#fingerprint`;
+  if (!t.scanner_pin) return back(res, url, 'error', 'teachers.needPin');
+  if (req.body.action === 'enrol') {
+    const ok = sync.requestEnrol(t.id, { deviceId: int(req.body.device_id), by: req.user.id });
+    return back(res, url, ok ? 'ok' : 'error', ok ? 'scanner.enrolRequested' : 'scanner.enrolImpossible');
+  }
+  const n = sync.sendTeachers({ userIds: [t.id], by: req.user.id });
+  back(res, url, n ? 'ok' : 'error', n ? 'scanner.sentToScanner' : 'scanner.nothingToSend');
+});
+
+module.exports = r;

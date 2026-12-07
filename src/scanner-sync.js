@@ -52,6 +52,14 @@ function assignPins(by) {
   return without.length;
 }
 
+// The lowest free staff number from 101 up.
+function nextPin() {
+  const used = new Set(db.get().prepare('SELECT scanner_pin FROM users WHERE scanner_pin IS NOT NULL').all().map((r) => r.scanner_pin));
+  let n = FIRST_PIN;
+  while (used.has(String(n))) n++;
+  return String(n);
+}
+
 // Puts the given people (default: every teacher and staff member with a staff number) on every approved scanner.
 function sendTeachers({ userIds = null, deviceId = null, by = null } = {}) {
   const d = db.get();
@@ -114,4 +122,4 @@ function stateByTeacher() {
   return out;
 }
 
-module.exports = { scannerName, assignPins, sendTeachers, requestEnrol, collect, report, stateByTeacher, FIRST_PIN };
+module.exports = { scannerName, nextPin, assignPins, sendTeachers, requestEnrol, collect, report, stateByTeacher, FIRST_PIN };

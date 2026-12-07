@@ -16,7 +16,7 @@ const AREA_RULES = [
   [/^\/admin\/requests(\/|$)/, 'requests', 'full'],
   [/^\/admin\/(students|guardians)(\/|$)/, 'students', 'full'],
   [/^\/admin\/(structure|classes|closures|sections|subjects|terms|years)(\/|$)/, 'structure', 'full'],
-  [/^\/admin\/(timetable|assignments|slots)(\/|$)/, 'timetable', 'full'],
+  [/^\/admin\/(timetable|assignments|slots|teachers)(\/|$)/, 'timetable', 'full'],
   [/^\/admin\/settings(\/|$)/, 'settings', 'full'],
   [/^\/admin\/outbox(\/|$)/, 'announcements', 'full'],
   [/^\/admin\/audit(\/|$)/, 'audit', 'view'],

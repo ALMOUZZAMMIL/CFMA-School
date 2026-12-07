@@ -1,0 +1,85 @@
+'use strict';
+// Administration > Teachers: add a teacher (with a scanner number, put on the scanner), build
+// their week, take their fingerprint, and the by-section view of who teaches what.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const { seededDb, startApp, Client } = require('./helpers');
+
+let ctx; let dbInfo; let admin;
+const q = (sql, ...a) => ctx.db.get().prepare(sql).get(...a);
+before(async () => { dbInfo = seededDb(); ctx = await startApp(dbInfo.file); admin = await new Client(ctx.base).login('demo.admin'); });
+after(() => { ctx.server.close(); ctx.db.close(); fs.rmSync(dbInfo.tmp, { recursive: true, force: true }); });
+
+test('the list shows every teacher with hours, scanner number and fingerprint', async () => {
+  const r = await admin.get('/admin/teachers');
+  assert.strictEqual(r.status, 200);
+  assert.match(r.text, /Prof-Maths/);
+  assert.match(r.text, /id="add-teacher"/);
+});
+
+test('adding a teacher: only the name is needed; username and scanner number are made; the teacher goes on the scanner', async () => {
+  ctx.db.get().prepare("INSERT INTO scan_devices (serial, name, status) VALUES ('TEST-K40', 'Bureau', 'active')").run();
+  await admin.get('/admin/teachers');
+  const r = await admin.post('/admin/teachers', { full_name: 'Ngono Marie-Claire', phone: '+237 690 00 00 00', pin: '' });
+  assert.strictEqual(r.status, 200, r.text.slice(0, 300));
+  const u = q("SELECT * FROM users WHERE full_name = 'Ngono Marie-Claire'");
+  assert.strictEqual(u.role, 'teacher');
+  assert.strictEqual(u.username, 'ngono.marie-claire');
+  assert.ok(u.scanner_pin, 'scanner number given');
+  assert.match(r.text, /ngono\.marie-claire/);
+  assert.ok(q("SELECT 1 FROM scan_device_commands WHERE user_id = ? AND kind = 'user' AND status = 'queued'", u.id), 'queued for the scanner');
+  // Same name again: another username; a taken scanner number is refused.
+  await admin.get('/admin/teachers');
+  const dup = await admin.post('/admin/teachers', { full_name: 'Someone Else', pin: u.scanner_pin });
+  assert.strictEqual(dup.status, 400);
+  const again = await admin.post('/admin/teachers', { full_name: 'Ngono Marie-Claire' });
+  assert.strictEqual(again.status, 200);
+  assert.ok(q("SELECT 1 FROM users WHERE username = 'ngono.marie-claire2'"));
+});
+
+test('their week: add a lesson for all terms (the class-subject link is made), clashes refused, remove a lesson', async () => {
+  const u = q("SELECT * FROM users WHERE username = 'ngono.marie-claire'");
+  const year = q('SELECT * FROM academic_years WHERE is_current = 1');
+  const cls = q('SELECT id FROM classes WHERE year_id = ? ORDER BY id LIMIT 1', year.id);
+  const subj = q('SELECT id FROM subjects WHERE active = 1 ORDER BY id LIMIT 1');
+  const nTerms = q('SELECT COUNT(*) n FROM terms WHERE year_id = ?', year.id).n;
+  await admin.get(`/admin/teachers/${u.id}`);
+  // A free time: Saturday late afternoon.
+  const add = await admin.post(`/admin/teachers/${u.id}/lessons`, { class_id: cls.id, subject_id: subj.id, term_id: 'all', day_of_week: 6, start_time: '16:00', end_time: '17:00', room: 'B2' });
+  assert.strictEqual(add.status, 302);
+  assert.strictEqual(admin.cookies.flash, 'ok|common.saved');
+  const n = q(`SELECT COUNT(*) n FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = ?`, u.id).n;
+  assert.strictEqual(n, nTerms);
+  const page = await admin.get(`/admin/teachers/${u.id}`);
+  assert.match(page.text, /class="tt-grid"/);
+  // Same class, overlapping time: refused.
+  await admin.post(`/admin/teachers/${u.id}/lessons`, { class_id: cls.id, subject_id: subj.id, term_id: 'all', day_of_week: 6, start_time: '16:30', end_time: '17:30' });
+  assert.strictEqual(admin.cookies.flash, 'error|admin.slotClash');
+  const slot = q('SELECT ts.id FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = ? LIMIT 1', u.id);
+  await admin.post(`/admin/teachers/${u.id}/lessons/${slot.id}/delete`, {});
+  assert.ok(!q('SELECT 1 FROM timetable_slots WHERE id = ?', slot.id));
+});
+
+test('fingerprint: the scanner is asked to take the finger of this teacher', async () => {
+  const u = q("SELECT * FROM users WHERE username = 'ngono.marie-claire'");
+  await admin.get(`/admin/teachers/${u.id}`);
+  await admin.post(`/admin/teachers/${u.id}/fingerprint`, { action: 'enrol' });
+  assert.strictEqual(admin.cookies.flash, 'ok|scanner.enrolRequested');
+  assert.ok(q("SELECT 1 FROM scan_device_commands WHERE user_id = ? AND kind = 'enroll' AND command LIKE 'ENROLL_FP PIN=' || ? || '%'", u.id, u.scanner_pin));
+  assert.match((await admin.get('/admin/teachers')).text, /En attente de la pointeuse|Waiting for the scanner/);
+});
+
+test('by section: teachers with their hours, and classes with the subjects still missing a teacher', async () => {
+  const section = q('SELECT id FROM sections ORDER BY id LIMIT 1');
+  const r = await admin.get(`/admin/teachers/sections?section=${section.id}`);
+  assert.strictEqual(r.status, 200);
+  assert.match(r.text, /aria-current="page"/);
+  assert.match(r.text, /Qui enseigne quoi|Who teaches what/);
+});
+
+test('only a position with the timetable area may use it; a plain teacher may not', async () => {
+  const c = await new Client(ctx.base).login('demo.prof.maths');
+  assert.strictEqual((await c.get('/admin/teachers')).status, 403);
+  assert.strictEqual((await c.post('/admin/teachers', { full_name: 'Intruder' })).status, 403);
+});
