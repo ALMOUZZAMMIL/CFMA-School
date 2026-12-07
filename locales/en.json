@@ -1519,6 +1519,10 @@
     "noneYet": "No teacher yet",
     "complete": "Complete",
     "noTeacherFor": "No teacher for {subject}",
-    "noHoursFor": "{subject} ({name}): no hours in the timetable"
+    "noHoursFor": "{subject} ({name}): no hours in the timetable",
+    "nameHelp": "Name written wrongly? Correct it here and save. The scanner, timetable, reports and printouts all use the new spelling.",
+    "fixUsername": "Also change the sign-in name ({username}) to match the corrected name",
+    "correctName": "Correct name",
+    "renamed": "Saved. The sign-in name changed too: it is shown under the name. Tell the teacher."
   }
 }

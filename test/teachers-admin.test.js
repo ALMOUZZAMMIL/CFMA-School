@@ -83,3 +83,27 @@ test('only a position with the timetable area may use it; a plain teacher may no
   assert.strictEqual((await c.get('/admin/teachers')).status, 403);
   assert.strictEqual((await c.post('/admin/teachers', { full_name: 'Intruder' })).status, 403);
 });
+
+test('a name written wrongly can be corrected: the scanner gets it, and the sign-in name can follow', async () => {
+  const u = q("SELECT * FROM users WHERE username = 'ngono.marie-claire2'");
+  ctx.db.get().prepare("UPDATE scan_device_commands SET status = 'sent' WHERE user_id = ?").run(u.id);
+  const page = await admin.get(`/admin/teachers/${u.id}`);
+  assert.match(page.text, /name="fix_username"/);
+  // Name only: the sign-in name stays.
+  await admin.post(`/admin/teachers/${u.id}`, { full_name: 'Ngono Marie Claire', phone: '', pin: u.scanner_pin });
+  let now = q('SELECT * FROM users WHERE id = ?', u.id);
+  assert.strictEqual(now.full_name, 'Ngono Marie Claire');
+  assert.strictEqual(now.username, 'ngono.marie-claire2');
+  assert.ok(q("SELECT 1 FROM scan_device_commands WHERE user_id = ? AND kind = 'user' AND status = 'queued' AND command LIKE '%Name=Ngono Marie Claire%'", u.id), 'new name sent to the scanner');
+  // With the tick: the sign-in name follows the corrected name.
+  await admin.get(`/admin/teachers/${u.id}`);
+  await admin.post(`/admin/teachers/${u.id}`, { full_name: 'Ngono Mariette', phone: '', pin: u.scanner_pin, fix_username: '1' });
+  assert.strictEqual(admin.cookies.flash, 'ok|teachers.renamed');
+  now = q('SELECT * FROM users WHERE id = ?', u.id);
+  assert.strictEqual(now.username, 'ngono.mariette');
+  // Corrected from the account page: the scanner gets it as well.
+  ctx.db.get().prepare("UPDATE scan_device_commands SET status = 'sent' WHERE user_id = ?").run(u.id);
+  await admin.get(`/admin/users/${u.id}`);
+  await admin.post(`/admin/users/${u.id}`, { full_name: 'Ngono Mariette B.', language: 'fr', active: '1' });
+  assert.ok(q("SELECT 1 FROM scan_device_commands WHERE user_id = ? AND kind = 'user' AND status = 'queued' AND command LIKE '%Name=Ngono Mariette B.%'", u.id));
+});

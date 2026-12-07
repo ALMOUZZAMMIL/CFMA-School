@@ -107,6 +107,8 @@ r.post('/admin/users/:id', (req, res) => {
     }
     db.audit({ entity: 'user', entityId: u.id, action: 'update', userId: req.user.id, before: { full_name: u.full_name, phone: u.phone, email: u.email, active: u.active, is_technical: u.is_technical }, after: v });
   })();
+  // A corrected name goes to the fingerprint scanners too, so the screen shows it right.
+  if (v.full_name !== u.full_name && u.scanner_pin) require('../../scanner-sync').sendTeachers({ userIds: [u.id], by: req.user.id });
   back(res, `/admin/users/${u.id}`, 'ok', 'common.saved');
 });
 

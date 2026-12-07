@@ -1519,6 +1519,10 @@
     "noneYet": "Pas encore d’enseignant",
     "complete": "Complet",
     "noTeacherFor": "Pas d’enseignant de {subject}",
-    "noHoursFor": "{subject} ({name}) : aucune heure dans l’emploi du temps"
+    "noHoursFor": "{subject} ({name}) : aucune heure dans l’emploi du temps",
+    "nameHelp": "Nom mal écrit ? Corrigez-le ici et enregistrez. Le pointeur, l'emploi du temps, les rapports et les impressions utilisent la nouvelle orthographe.",
+    "fixUsername": "Changer aussi l'identifiant ({username}) pour qu'il corresponde au nom corrigé",
+    "correctName": "Corriger le nom",
+    "renamed": "Enregistré. L'identifiant a aussi changé : il est affiché sous le nom. Prévenez l'enseignant."
   }
 }

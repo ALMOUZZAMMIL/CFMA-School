@@ -32,14 +32,14 @@ function currentTerm(yearId, today) {
 }
 
 // "Ngono Marie-Claire" -> "ngono.marie-claire", then ngono.marie-claire2... if taken.
-function usernameFor(fullName) {
+function usernameFor(fullName, exceptId = 0) {
   const words = String(fullName).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean);
   let base = (words.length > 1 ? `${words[0]}.${words[words.length - 1]}` : words[0] || 'enseignant').slice(0, 34);
   if (base.length < 3) base = `${base}.ens`;
-  const taken = db.get().prepare('SELECT 1 FROM users WHERE username = ?');
+  const taken = db.get().prepare('SELECT 1 FROM users WHERE username = ? AND id != ?');
   let name = base;
-  for (let i = 2; taken.get(name); i++) name = `${base}${i}`;
+  for (let i = 2; taken.get(name, exceptId); i++) name = `${base}${i}`;
   return name;
 }
 
@@ -198,14 +198,16 @@ r.post('/admin/teachers/:id', (req, res) => {
     if (PIN.test(values.pin)) v.check(pinFree(values.pin, t.id), 'pin', 'scanner.pinDuplicate');
   }
   if (!v.ok) return renderTeacher(req, res, t, { errors: v.errors, values, status: 400 });
-  const before = { full_name: t.full_name, phone: t.phone, scanner_pin: t.scanner_pin, office_staff: t.office_staff };
+  // A corrected name can also give a matching sign-in name (first.last), when asked for.
+  const username = req.body.fix_username === '1' && values.full_name !== t.full_name ? usernameFor(values.full_name, t.id) : t.username;
+  const before = { full_name: t.full_name, username: t.username, phone: t.phone, scanner_pin: t.scanner_pin, office_staff: t.office_staff };
   db.get().transaction(() => {
-    db.get().prepare('UPDATE users SET full_name = ?, phone = ?, office_staff = ? WHERE id = ?').run(values.full_name, values.phone, values.office, t.id);
+    db.get().prepare('UPDATE users SET full_name = ?, username = ?, phone = ?, office_staff = ? WHERE id = ?').run(values.full_name, username, values.phone, values.office, t.id);
     if ((t.scanner_pin || null) !== values.pin) scanner.setPin(t.id, values.pin);
-    db.audit({ entity: 'user', entityId: t.id, action: 'update', userId: req.user.id, before, after: { full_name: values.full_name, phone: values.phone, scanner_pin: values.pin, office_staff: values.office } });
+    db.audit({ entity: 'user', entityId: t.id, action: 'update', userId: req.user.id, before, after: { full_name: values.full_name, username, phone: values.phone, scanner_pin: values.pin, office_staff: values.office } });
   })();
   if (values.pin && (values.pin !== t.scanner_pin || values.full_name !== t.full_name)) sync.sendTeachers({ userIds: [t.id], by: req.user.id });
-  back(res, `/admin/teachers/${t.id}`, 'ok', 'common.saved');
+  back(res, `/admin/teachers/${t.id}`, 'ok', username !== t.username ? 'teachers.renamed' : 'common.saved');
 });
 
 // Add a lesson to the teacher's week: class, subject, day and times, for one term or all of
