@@ -143,6 +143,32 @@ test('import a timetable file: check first (nothing saved), then import; the sam
   assert.strictEqual(bad.status, 400);
 });
 
+test('a timetable file can replace old classes: unused slots and the class go, recorded ones stay', async () => {
+  const d = ctx.db.get();
+  const periods = [{ n: 1, start: '07:30', end: '08:25' }, { n: 2, start: '08:25', end: '09:20' }];
+  const base = {
+    periods,
+    sections: [{ code: 'TECH', name_fr: 'Enseignement technique', name_en: 'Technical education' }],
+    subjects: [{ code: 'TSTMACO', name_fr: 'Maçonnerie', name_en: 'Masonry' }],
+    teachers: [{ code: 'T91', name: 'Demo Maçon' }],
+  };
+  const send = async (tt) => { await admin.get('/admin/teachers/import'); return admin.post('/admin/teachers/import', { file: JSON.stringify(tt), action: 'import' }); };
+  await send({ ...base, classes: [{ name: 'Old Z1', section: 'TECH', level: 'Année 1' }, { name: 'Old Z2', section: 'TECH', level: 'Année 2' }],
+    entries: [{ teacher: 'T91', subject: 'TSTMACO', day: 3, periods: [1], classes: ['Old Z1'] }, { teacher: 'T91', subject: 'TSTMACO', day: 4, periods: [2], classes: ['Old Z2'] }] });
+  const year = q('SELECT id FROM academic_years WHERE is_current = 1');
+  const z2slot = q("SELECT ts.* FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id WHERE c.name = 'Old Z2'");
+  // A lesson already recorded on Old Z2 must never be lost.
+  d.prepare("INSERT INTO class_sessions (assignment_id, slot_id, date, start_time, end_time, status, recorded_by) VALUES (?, ?, '2026-10-01', ?, ?, 'held', 1)").run(z2slot.assignment_id, z2slot.id, z2slot.start_time, z2slot.end_time);
+  const res = await send({ ...base, retireClasses: ['Old Z1', 'Old Z2'], classes: [{ name: 'New Z1 MACO', section: 'TECH', level: 'Année 1' }],
+    entries: [{ teacher: 'T91', subject: 'TSTMACO', day: 3, periods: [1], classes: ['New Z1 MACO'] }] });
+  assert.strictEqual(res.status, 200);
+  assert.ok(!q("SELECT 1 FROM classes WHERE year_id = ? AND name = 'Old Z1'", year.id), 'unused old class removed');
+  assert.ok(q("SELECT 1 FROM classes WHERE year_id = ? AND name = 'Old Z2'", year.id), 'class with a recorded lesson kept');
+  assert.ok(q('SELECT 1 FROM timetable_slots WHERE id = ?', z2slot.id), 'recorded slot kept');
+  assert.ok(q("SELECT 1 FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id JOIN classes c ON c.id = ta.class_id WHERE c.name = 'New Z1 MACO'"));
+  assert.match(res.text, /1 old lesson slot\(s\) kept|1 ancien\(s\) créneau\(x\) gardé/);
+});
+
 test('adding a teacher with section, subjects and classes; changing what they teach on their page', async () => {
   const d = ctx.db.get();
   const year = q('SELECT * FROM academic_years WHERE is_current = 1');

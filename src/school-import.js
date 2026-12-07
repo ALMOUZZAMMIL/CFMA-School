@@ -34,7 +34,7 @@ function loadFolder(dir, { teachersFile } = {}) {
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
 
 function importAll(d, data, { log = () => {} } = {}) {
-  const stats = { years: 0, terms: 0, closures: 0, events: 0, sections: 0, subjects: 0, classes: 0, teachers: 0, assignments: 0, slots: 0, plans: 0, plansSkipped: 0, lessons: 0 };
+  const stats = { years: 0, terms: 0, closures: 0, events: 0, sections: 0, subjects: 0, classes: 0, teachers: 0, assignments: 0, slots: 0, plans: 0, plansSkipped: 0, lessons: 0, slotsRetired: 0, slotsKept: 0, classesRetired: 0 };
   const run = d.transaction(() => {
     let yearId = null;
     for (const cal of data.calendars) yearId = importCalendar(d, cal, stats);
@@ -131,9 +131,29 @@ function mergePeriods(nums, periods) {
   return blocks;
 }
 
+// A timetable file can replace older classes (retireClasses: ["A1", ...]), e.g. when the school
+// splits "A1" into one class per trade. Their weekly lessons are removed, then the links and the
+// class itself when nothing refers to them any more. Anything already recorded (lessons held,
+// scans, pupils, progress) is kept: the database refuses those deletions and they are skipped.
+function retireClass(d, yearId, name, stats) {
+  const cls = d.prepare('SELECT id FROM classes WHERE year_id = ? AND name = ?').get(yearId, name);
+  if (!cls) return;
+  const tryRun = (sql, ...args) => { try { return d.prepare(sql).run(...args).changes; } catch { return 0; } };
+  const assignments = d.prepare('SELECT id FROM teaching_assignments WHERE class_id = ?').all(cls.id);
+  for (const a of assignments) {
+    for (const s of d.prepare('SELECT id FROM timetable_slots WHERE assignment_id = ?').all(a.id)) {
+      if (tryRun('DELETE FROM timetable_slots WHERE id = ?', s.id)) stats.slotsRetired += 1;
+      else stats.slotsKept += 1;
+    }
+    tryRun('DELETE FROM teaching_assignments WHERE id = ?', a.id);
+  }
+  stats.classesRetired += tryRun('DELETE FROM classes WHERE id = ?', cls.id);
+}
+
 function importTimetable(d, tt, yearId, names, stats) {
   // The bell schedule lets the timetable page draw the week as a grid of periods.
   if (tt.periods) d.prepare("INSERT INTO settings (key, value) VALUES ('bell_schedule', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(tt.periods));
+  for (const name of Array.isArray(tt.retireClasses) ? tt.retireClasses : []) retireClass(d, yearId, String(name), stats);
   const sectionIds = {};
   for (const s of tt.sections || []) sectionIds[s.code] = upsertSection(d, s, stats);
   const subjectIds = {};

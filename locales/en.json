@@ -1558,6 +1558,8 @@
     "teachNeedClass": "Choose at least one class for this subject.",
     "teachWrongClass": "A chosen class is not in this section.",
     "teachNothing": "Choose a subject and its classes first.",
-    "teachInUse": "This class and subject already have lessons or records: remove the lessons first."
+    "teachInUse": "This class and subject already have lessons or records: remove the lessons first.",
+    "importRetired": "Replaced: {slots} old lesson slot(s) and {classes} old class(es) removed",
+    "importKept": "{slots} old lesson slot(s) kept because attendance is already recorded on them"
   }
 }
