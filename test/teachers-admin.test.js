@@ -142,3 +142,41 @@ test('import a timetable file: check first (nothing saved), then import; the sam
   const bad = await admin.post('/admin/teachers/import', { file: '{"hello": 1}', action: 'import' });
   assert.strictEqual(bad.status, 400);
 });
+
+test('adding a teacher with section, subjects and classes; changing what they teach on their page', async () => {
+  const d = ctx.db.get();
+  const year = q('SELECT * FROM academic_years WHERE is_current = 1');
+  const sec = q('SELECT s.id FROM sections s JOIN classes c ON c.section_id = s.id AND c.year_id = ? GROUP BY s.id HAVING COUNT(*) >= 2 ORDER BY s.id LIMIT 1', year.id);
+  const [c1, c2] = d.prepare('SELECT id FROM classes WHERE year_id = ? AND section_id = ? ORDER BY id LIMIT 2').all(year.id, sec.id);
+  const other = q('SELECT id FROM classes WHERE year_id = ? AND section_id != ? LIMIT 1', year.id, sec.id);
+  const [s1, s2] = d.prepare('SELECT id FROM subjects WHERE active = 1 ORDER BY id LIMIT 2').all();
+  const page = await admin.get('/admin/teachers');
+  assert.match(page.text, /name="subject_1"/);
+  assert.match(page.text, /data-teach-section/);
+  // A class from another section is refused, and nothing is created.
+  if (other) {
+    const bad = await admin.post('/admin/teachers', { full_name: 'Prof Section Test', section_id: sec.id, subject_1: s1.id, classes_1: [other.id] });
+    assert.strictEqual(bad.status, 400);
+    assert.ok(!q("SELECT 1 FROM users WHERE full_name = 'Prof Section Test'"));
+    await admin.get('/admin/teachers');
+  }
+  // A subject with no class is refused.
+  const none = await admin.post('/admin/teachers', { full_name: 'Prof Section Test', section_id: sec.id, subject_1: s1.id });
+  assert.strictEqual(none.status, 400);
+  await admin.get('/admin/teachers');
+  const ok = await admin.post('/admin/teachers', { full_name: 'Prof Section Test', section_id: sec.id, subject_1: s1.id, classes_1: [c1.id, c2.id], subject_2: s2.id, classes_2: c1.id });
+  assert.strictEqual(ok.status, 200, ok.text.slice(0, 300));
+  const u = q("SELECT * FROM users WHERE full_name = 'Prof Section Test'");
+  const links = () => d.prepare('SELECT class_id, subject_id, id FROM teaching_assignments WHERE teacher_id = ? ORDER BY id').all(u.id);
+  assert.strictEqual(links().length, 3);
+  const list = await admin.get('/admin/teachers');
+  assert.match(list.text, /Prof Section Test/);
+  // On their page: add one more, then remove a link that has no lessons.
+  await admin.get(`/admin/teachers/${u.id}`);
+  await admin.post(`/admin/teachers/${u.id}/teaching`, { section_id: sec.id, subject_1: s2.id, classes_1: c2.id });
+  assert.strictEqual(admin.cookies.flash, 'ok|common.saved');
+  assert.strictEqual(links().length, 4);
+  const first = links()[0];
+  await admin.post(`/admin/teachers/${u.id}/teaching/${first.id}/delete`, {});
+  assert.strictEqual(links().length, 3);
+});

@@ -44,7 +44,11 @@ class Client {
     return { status: res.status, text, location: res.headers.get('location'), headers: res.headers };
   }
   async post(p, data = {}, { csrf = true } = {}) {
-    const body = new URLSearchParams(csrf ? { _csrf: this.csrf, ...data } : data);
+    // An array value is sent as the same field repeated, as a browser does for a multiple select.
+    const body = new URLSearchParams();
+    for (const [k, v] of Object.entries(csrf ? { _csrf: this.csrf, ...data } : data)) {
+      for (const one of Array.isArray(v) ? v : [v]) body.append(k, one);
+    }
     const res = await fetch(this.base + p, { method: 'POST', body, headers: { ...this.extra, cookie: this.header(), 'content-type': 'application/x-www-form-urlencoded' }, redirect: 'manual' });
     this.store(res);
     return { status: res.status, text: await res.text(), location: res.headers.get('location') };

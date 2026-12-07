@@ -228,4 +228,20 @@
       reader.readAsText(f);
     });
   });
+
+  // "What they teach": choosing a section shows only that section's classes in the class lists.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-teach]'), function (box) {
+    var section = box.querySelector('[data-teach-section]');
+    if (!section) return;
+    function apply() {
+      var id = section.value;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-teach-classes] [data-section]'), function (g) {
+        var show = !id || g.getAttribute('data-section') === id;
+        g.hidden = !show;
+        if (!show) Array.prototype.forEach.call(g.querySelectorAll('input'), function (o) { o.checked = false; });
+      });
+    }
+    section.addEventListener('change', apply);
+    apply();
+  });
 })();

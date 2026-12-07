@@ -8,12 +8,13 @@
 <% if (!rows.length) { %><div class="empty"><p><%= t('teachers.none') %></p></div><% } else { %>
 <p class="small muted"><%= t('teachers.count', { n: rows.length }) %><% if (term) { %> · <%= t('teachers.hoursFor', { term: term.name }) %><% } %></p>
 <div class="table-wrap"><table>
-  <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('fields.phone') %></th><th class="num"><%= t('scanner.pin') %></th><th><%= t('teachers.fingerprint') %></th><th class="num"><%= t('teachers.classes') %></th><th class="num"><%= t('teachers.hoursWeek') %></th></tr></thead>
+  <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('fields.phone') %></th><th class="num"><%= t('scanner.pin') %></th><th><%= t('teachers.fingerprint') %></th><th><%= t('teachers.teachColumn') %></th><th class="num"><%= t('teachers.classes') %></th><th class="num"><%= t('teachers.hoursWeek') %></th></tr></thead>
   <tbody><% rows.forEach(function (x) { var fp = x.fingerprint; %>
     <tr><td><a href="/admin/teachers/<%= x.id %>"><%= x.full_name %></a> <a class="small no-print" href="/admin/teachers/<%= x.id %>#details" title="<%= t('teachers.correctName') %>"><%= t('teachers.correctName') %></a><% if (x.position) { %> <span class="small muted">· <%= t('positions.p.' + x.position) %></span><% } %><% if (x.office_staff) { %> <span class="badge badge-none"><%= t('scanner.officeColumn') %></span><% } %></td>
       <td class="small"><%= x.phone || '—' %></td>
       <td class="num"><%= x.scanner_pin || '—' %></td>
       <td><%- include('../partials/fingerprint-state', { fp: fp, pin: x.scanner_pin }) %></td>
+      <td class="small"><% if (x.sections.length) { %><strong><%= x.sections.map(function (se) { return ln(se); }).join(', ') %></strong><br><%= x.subjects.map(function (su) { return ln(su); }).join(', ') %><% } else { %><span class="muted">—</span><% } %></td>
       <td class="num"><%= x.classes %></td>
       <td class="num"><%= x.minutes ? fmt.number(Math.round(x.minutes / 6) / 10) : '—' %></td></tr>
   <% }) %></tbody>
@@ -31,6 +32,7 @@
       <div><label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.pin || '' %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code"><p class="help"><%= t('teachers.pinHelp') %></p></div>
     </div>
     <label class="check"><input type="checkbox" name="office" value="1" <%= values.office ? 'checked' : '' %>> <%= t('teachers.officeToo') %></label>
+    <%- include('../partials/teach-fields', { prefix: 'new-', body: values.body }) %>
     <button class="btn btn-primary"><%= t('teachers.addButton') %></button>
   </form>
 </section>

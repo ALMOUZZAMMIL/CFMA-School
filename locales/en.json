@@ -1542,6 +1542,20 @@
     "importNewClasses": "{n} new class(es)",
     "importNewLessons": "{n} new lesson slot(s) (each term counted)",
     "importCode": "Code",
-    "importHours": "Hours a week"
+    "importHours": "Hours a week",
+    "teachTitle": "What they teach",
+    "teachHelp": "Choose the section, then each subject with its classes. The hours in the week are added afterwards, as lessons.",
+    "teachAnySection": "All sections",
+    "teachClasses": "Classes",
+    "teachMulti": "To choose several classes, hold Ctrl (Cmd on a Mac) while clicking.",
+    "teachColumn": "Section · subjects",
+    "teachNone": "No subject or class yet.",
+    "teachLessons": "Lessons in the week",
+    "teachSave": "Save what they teach",
+    "teachNeedSubject": "Choose the subject for these classes.",
+    "teachNeedClass": "Choose at least one class for this subject.",
+    "teachWrongClass": "A chosen class is not in this section.",
+    "teachNothing": "Choose a subject and its classes first.",
+    "teachInUse": "This class and subject already have lessons or records: remove the lessons first."
   }
 }
