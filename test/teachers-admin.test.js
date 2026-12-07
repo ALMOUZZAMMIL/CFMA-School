@@ -107,3 +107,38 @@ test('a name written wrongly can be corrected: the scanner gets it, and the sign
   await admin.post(`/admin/users/${u.id}`, { full_name: 'Ngono Mariette B.', language: 'fr', active: '1' });
   assert.ok(q("SELECT 1 FROM scan_device_commands WHERE user_id = ? AND kind = 'user' AND status = 'queued' AND command LIKE '%Name=Ngono Mariette B.%'", u.id));
 });
+
+test('import a timetable file: check first (nothing saved), then import; the same file again adds nothing', async () => {
+  const periods = [{ n: 1, start: '07:30', end: '08:25' }, { n: 2, start: '08:25', end: '09:20' }];
+  const file = JSON.stringify({
+    source: 'Test file',
+    periods,
+    sections: [{ code: 'TECH', name_fr: 'Enseignement technique', name_en: 'Technical education' }],
+    subjects: [{ code: 'TSTCOUPE', name_fr: 'Coupe et couture', name_en: 'Cutting and sewing' }],
+    classes: [{ name: 'Test A9', section: 'TECH', level: 'Année 9' }],
+    teachers: [{ code: 'T90', name: 'Demo Couture' }],
+    entries: [{ teacher: 'T90', subject: 'TSTCOUPE', day: 2, periods: [1, 2], classes: ['Test A9'] }],
+  });
+  const page = await admin.get('/admin/teachers/import');
+  assert.strictEqual(page.status, 200);
+  const check = await admin.post('/admin/teachers/import', { file, action: 'check' });
+  assert.strictEqual(check.status, 200, check.text.slice(0, 300));
+  assert.match(check.text, /Demo Couture/);
+  assert.ok(!q("SELECT 1 FROM users WHERE full_name = 'Demo Couture'"), 'check saves nothing');
+  await admin.get('/admin/teachers/import');
+  const go = await admin.post('/admin/teachers/import', { file, action: 'import' });
+  assert.strictEqual(go.status, 200);
+  const u = q("SELECT * FROM users WHERE full_name = 'Demo Couture'");
+  assert.ok(u && u.role === 'teacher' && u.active === 0, 'teacher created, switched off');
+  const slots = () => q('SELECT COUNT(*) n FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = ?', u.id).n;
+  const n = slots();
+  assert.ok(n > 0);
+  await admin.get('/admin/teachers/import');
+  await admin.post('/admin/teachers/import', { file, action: 'import' });
+  assert.strictEqual(slots(), n, 'no doubles');
+  assert.strictEqual(q("SELECT COUNT(*) n FROM users WHERE full_name = 'Demo Couture'").n, 1);
+  // Not a timetable: refused, nothing saved.
+  await admin.get('/admin/teachers/import');
+  const bad = await admin.post('/admin/teachers/import', { file: '{"hello": 1}', action: 'import' });
+  assert.strictEqual(bad.status, 400);
+});

@@ -1523,6 +1523,25 @@
     "nameHelp": "Nom mal écrit ? Corrigez-le ici et enregistrez. Le pointeur, l'emploi du temps, les rapports et les impressions utilisent la nouvelle orthographe.",
     "fixUsername": "Changer aussi l'identifiant ({username}) pour qu'il corresponde au nom corrigé",
     "correctName": "Corriger le nom",
-    "renamed": "Enregistré. L'identifiant a aussi changé : il est affiché sous le nom. Prévenez l'enseignant."
+    "renamed": "Enregistré. L'identifiant a aussi changé : il est affiché sous le nom. Prévenez l'enseignant.",
+    "importButton": "Importer un emploi du temps",
+    "importTitle": "Importer un fichier d’emploi du temps",
+    "importHelp": "Chargez un fichier d’emploi du temps préparé pour l’établissement (plusieurs enseignants et leur semaine en une fois). Appuyez d’abord sur « Vérifier » pour voir ce qui serait ajouté, puis sur « Importer ». Recharger le même fichier n’ajoute rien en double.",
+    "importChoose": "Choisir le fichier (.json)",
+    "importPaste": "Ou coller son contenu",
+    "importCheck": "Vérifier",
+    "importGo": "Importer",
+    "importEmpty": "Choisissez d’abord un fichier.",
+    "importBadJson": "Ce n’est pas un fichier d’emploi du temps (lecture impossible).",
+    "importBadFile": "Ce fichier n’a ni enseignants, ni horaires, ni cours.",
+    "importFailed": "Rien n’a été importé :",
+    "importDone": "Importé. Les enseignants et leur semaine sont maintenant dans le système.",
+    "importChecked": "Vérification seulement : rien n’est encore enregistré. Si c’est correct, appuyez sur Importer.",
+    "importNewTeachers": "{n} nouvel(s) enseignant(s)",
+    "importNewSubjects": "{n} nouvelle(s) matière(s)",
+    "importNewClasses": "{n} nouvelle(s) classe(s)",
+    "importNewLessons": "{n} nouveau(x) créneau(x) (chaque trimestre compté)",
+    "importCode": "Code",
+    "importHours": "Heures par semaine"
   }
 }

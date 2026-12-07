@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/teachers">← <%= t('teachers.title') %></a></p>
+<div class="page-head"><h1><%= t('teachers.importTitle') %></h1></div>
+<p class="help"><%= t('teachers.importHelp') %></p>
+<%- include('../partials/errors', { errors }) %>
+<% if (failed) { %><div class="alert alert-error" role="alert"><span class="alert-icon" aria-hidden="true">!</span> <%= t('teachers.importFailed') %> <code><%= failed %></code></div><% } %>
+<% if (result) { %>
+<section class="card">
+  <% if (kept) { %><div class="alert alert-ok" role="status"><span class="alert-icon" aria-hidden="true">✓</span> <%= t('teachers.importDone') %></div>
+  <% } else { %><div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('teachers.importChecked') %></div><% } %>
+  <% if (result.source) { %><p class="small muted"><%= result.source %></p><% } %>
+  <ul>
+    <li><%= t('teachers.importNewTeachers', { n: result.stats.teachers }) %></li>
+    <li><%= t('teachers.importNewSubjects', { n: result.stats.subjects }) %></li>
+    <li><%= t('teachers.importNewClasses', { n: result.stats.classes }) %></li>
+    <li><%= t('teachers.importNewLessons', { n: result.stats.slots }) %></li>
+  </ul>
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th><%= t('teachers.importCode') %></th><th><%= t('fields.full_name') %></th><th class="num"><%= t('teachers.importHours') %></th></tr></thead>
+    <tbody><% result.teachers.forEach(function (x) { %><tr><td><code><%= x.code %></code></td><td><%= x.name %></td><td class="num"><%= x.lessons %></td></tr><% }) %></tbody>
+  </table></div>
+  <% if (kept) { %><p><a class="btn btn-primary" href="/admin/teachers"><%= t('teachers.title') %></a> <a class="btn" href="/admin/teachers/sections"><%= t('teachers.bySection') %></a></p><% } %>
+</section>
+<% } %>
+<section class="card no-print">
+  <form method="post" action="/admin/teachers/import" class="form" data-once>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label for="tt-file"><%= t('teachers.importChoose') %></label>
+    <input id="tt-file" type="file" accept=".json,application/json" data-fill="tt-text">
+    <label for="tt-text"><%= t('teachers.importPaste') %></label>
+    <textarea id="tt-text" name="file" rows="6" spellcheck="false"><%= text %></textarea>
+    <div class="actions"><button class="btn" name="action" value="check"><%= t('teachers.importCheck') %></button> <button class="btn btn-primary" name="action" value="import"><%= t('teachers.importGo') %></button></div>
+  </form>
+</section>
+<%- include('../partials/foot') %>

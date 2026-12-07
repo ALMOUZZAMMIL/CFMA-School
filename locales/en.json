@@ -1523,6 +1523,25 @@
     "nameHelp": "Name written wrongly? Correct it here and save. The scanner, timetable, reports and printouts all use the new spelling.",
     "fixUsername": "Also change the sign-in name ({username}) to match the corrected name",
     "correctName": "Correct name",
-    "renamed": "Saved. The sign-in name changed too: it is shown under the name. Tell the teacher."
+    "renamed": "Saved. The sign-in name changed too: it is shown under the name. Tell the teacher.",
+    "importButton": "Import a timetable",
+    "importTitle": "Import a timetable file",
+    "importHelp": "Load a timetable file prepared for the school (several teachers and their weeks at once). Press \"Check\" first to see what would be added, then \"Import\". Loading the same file again adds nothing twice.",
+    "importChoose": "Choose the file (.json)",
+    "importPaste": "Or paste its content",
+    "importCheck": "Check",
+    "importGo": "Import",
+    "importEmpty": "Choose a file first.",
+    "importBadJson": "This is not a timetable file (it could not be read).",
+    "importBadFile": "This file has no teachers, periods or lessons.",
+    "importFailed": "Nothing was imported:",
+    "importDone": "Imported. The teachers and their weeks are now in the system.",
+    "importChecked": "Check only: nothing was saved yet. If this looks right, press Import.",
+    "importNewTeachers": "{n} new teacher(s)",
+    "importNewSubjects": "{n} new subject(s)",
+    "importNewClasses": "{n} new class(es)",
+    "importNewLessons": "{n} new lesson slot(s) (each term counted)",
+    "importCode": "Code",
+    "importHours": "Hours a week"
   }
 }
