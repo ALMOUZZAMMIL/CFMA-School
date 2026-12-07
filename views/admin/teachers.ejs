@@ -10,7 +10,7 @@
 <div class="table-wrap"><table>
   <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('fields.phone') %></th><th class="num"><%= t('scanner.pin') %></th><th><%= t('teachers.fingerprint') %></th><th class="num"><%= t('teachers.classes') %></th><th class="num"><%= t('teachers.hoursWeek') %></th></tr></thead>
   <tbody><% rows.forEach(function (x) { var fp = x.fingerprint; %>
-    <tr><td><a href="/admin/teachers/<%= x.id %>"><%= x.full_name %></a><% if (x.position) { %> <span class="small muted">· <%= t('positions.p.' + x.position) %></span><% } %><% if (x.office_staff) { %> <span class="badge badge-none"><%= t('scanner.officeColumn') %></span><% } %></td>
+    <tr><td><a href="/admin/teachers/<%= x.id %>"><%= x.full_name %></a> <a class="small no-print" href="/admin/teachers/<%= x.id %>#details" title="<%= t('teachers.correctName') %>"><%= t('teachers.correctName') %></a><% if (x.position) { %> <span class="small muted">· <%= t('positions.p.' + x.position) %></span><% } %><% if (x.office_staff) { %> <span class="badge badge-none"><%= t('scanner.officeColumn') %></span><% } %></td>
       <td class="small"><%= x.phone || '—' %></td>
       <td class="num"><%= x.scanner_pin || '—' %></td>
       <td><%- include('../partials/fingerprint-state', { fp: fp, pin: x.scanner_pin }) %></td>

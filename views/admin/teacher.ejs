@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <p class="no-print"><a href="/admin/teachers">← <%= t('teachers.title') %></a></p>
-<div class="page-head"><h1><%= tch.full_name %></h1><% if (tch.position) { %><span class="badge badge-none"><%= t('positions.p.' + tch.position) %></span><% } %></div>
+<div class="page-head"><h1><%= tch.full_name %> <a class="small no-print" href="#full_name"><%= t('teachers.correctName') %></a></h1><% if (tch.position) { %><span class="badge badge-none"><%= t('positions.p.' + tch.position) %></span><% } %></div>
 <% if (created) { %>
 <div class="alert alert-ok credentials" role="status">
   <p><strong><%= t('teachers.created') %></strong></p>
@@ -15,6 +15,8 @@
   <form method="post" action="/admin/teachers/<%= tch.id %>" class="form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label for="full_name"><%= t('fields.full_name') %></label><input id="full_name" name="full_name" value="<%= values.full_name || tch.full_name %>" required maxlength="120">
+    <p class="help"><%= t('teachers.nameHelp') %></p>
+    <label class="check"><input type="checkbox" name="fix_username" value="1"> <%= t('teachers.fixUsername', { username: tch.username }) %></label>
     <label for="phone"><%= t('fields.phone') %></label><input id="phone" name="phone" type="tel" value="<%= values.phone !== undefined ? (values.phone || '') : (tch.phone || '') %>">
     <label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.pin !== undefined ? (values.pin || '') : (tch.scanner_pin || '') %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code">
     <label class="check"><input type="checkbox" name="office" value="1" <%= tch.office_staff ? 'checked' : '' %>> <%= t('teachers.officeToo') %></label>
