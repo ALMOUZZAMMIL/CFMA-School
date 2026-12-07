@@ -45,7 +45,7 @@ r.get('/teaching', auth.requireTeacherOr('teaching'), (req, res) => {
   const date = isDate(req.query.date) ? req.query.date : res.locals.today;
   const wide = positions.wide(req.user, 'teaching');
   const teacherId = wide ? (int(req.query.teacher) || null) : req.user.id;
-  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
+  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all() : [];
   const mine = wide ? positions.sectionClassIds(req.user, res.locals.year && res.locals.year.id) : null;
   const slots = slotsForDay(teacherId, date).filter((x) => !mine || mine.has(x.class_id));
   res.render('teaching/day', {
@@ -88,7 +88,7 @@ r.get('/timetable', (req, res) => {
   const extra = {};
   if (wide) {
     extra.classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id));
-    extra.teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all();
+    extra.teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all();
   }
   if (req.user.role === 'parent') {
     extra.children = access.visibleStudentIds(req.user).map((id) => db.get().prepare('SELECT id, full_name FROM students WHERE id = ?').get(id));
@@ -299,7 +299,7 @@ r.get('/sessions', auth.requireTeacherOr('teaching'), (req, res) => {
     ${pendingOnly ? "AND cs.status IN ('missed','cancelled') AND cs.makeup_status = 'planned'" : ''}
     ORDER BY cs.date DESC, cs.start_time DESC LIMIT 500`).all({ year: year.id, from, to, tid: teacherId || null, status })
     .filter((x) => !mine || mine.has(x.class_id));
-  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all() : [];
+  const teachers = wide ? db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all() : [];
   const assignments = req.user.role === 'teacher' ? access.teacherAssignments(req.user.id, year.id) : [];
   res.render('teaching/sessions', { title: req.t('teaching.sessionsTitle'), rows, teachers, assignments, q: { teacherId, status, from, to, pendingOnly } });
 });

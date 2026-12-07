@@ -229,6 +229,14 @@
     });
   });
 
+  // Lessons without a teacher: "same teacher for every line shown" sets every line's choice.
+  Array.prototype.forEach.call(document.querySelectorAll('select[data-fill-selects]'), function (all) {
+    var cls = all.getAttribute('data-fill-selects');
+    all.addEventListener('change', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('select.' + cls), function (sel) { sel.value = all.value; });
+    });
+  });
+
   // "What they teach": choosing a section shows only that section's classes in the class lists.
   Array.prototype.forEach.call(document.querySelectorAll('[data-teach]'), function (box) {
     var section = box.querySelector('[data-teach-section]');
@@ -243,5 +251,14 @@
     }
     section.addEventListener('change', apply);
     apply();
+  });
+
+  // Class day calendar: the ‹ › buttons move the grid left and right by most of its width.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pan]'), function (btn) {
+    var box = document.querySelector('[data-pan-box]');
+    if (!box) return;
+    btn.addEventListener('click', function () {
+      box.scrollBy({ left: Number(btn.getAttribute('data-pan')) * Math.max(160, box.clientWidth * 0.8), behavior: 'smooth' });
+    });
   });
 })();

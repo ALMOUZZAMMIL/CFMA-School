@@ -31,7 +31,7 @@ r.get('/admin/timetable', (req, res) => {
   res.render('admin/timetable', {
     title: req.t('admin.timetable'), classes, groups, classId, terms, assignments,
     // Every teacher, also those whose sign-in is not switched on yet (imported staff): teaching a class does not need a login.
-    teachers: d.prepare("SELECT id, full_name, active FROM users WHERE role = 'teacher' ORDER BY full_name").all(),
+    teachers: d.prepare("SELECT id, full_name, active FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all(),
     subjects: d.prepare('SELECT * FROM subjects WHERE active = 1 ORDER BY name_en').all(),
   });
 });
@@ -41,7 +41,7 @@ r.post('/admin/assignments', (req, res) => {
   const v = { teacher_id: int(req.body.teacher_id), class_id: int(req.body.class_id), subject_id: int(req.body.subject_id) };
   const url = `/admin/timetable?class=${v.class_id || ''}`;
   const ok = v.teacher_id && v.class_id && v.subject_id
-    && db.get().prepare("SELECT 1 FROM users WHERE id = ? AND role = 'teacher'").get(v.teacher_id)
+    && db.get().prepare("SELECT 1 FROM users WHERE id = ? AND role = 'teacher' AND is_vacancy = 0").get(v.teacher_id)
     && db.get().prepare('SELECT 1 FROM classes WHERE id = ? AND year_id = ?').get(v.class_id, year.id)
     && db.get().prepare('SELECT 1 FROM subjects WHERE id = ?').get(v.subject_id);
   if (!ok) return back(res, url, 'error', 'validation.checkFields');

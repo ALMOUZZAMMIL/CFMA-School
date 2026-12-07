@@ -6,6 +6,7 @@
 //   /admin/teachers       every teacher: classes, hours a week, staff number, fingerprint;
 //                         "Add a teacher" (name, phone, staff number).
 //   /admin/teachers/import  load a timetable file (several teachers and their weeks at once).
+//   /admin/teachers/vacant  lessons with no teacher yet: give each one a teacher.
 //   /admin/teachers/:id   their week, lessons to add or remove, their details, the fingerprint.
 //
 // Area 'timetable' (Principal, Director of studies...). The fingerprint buttons also need the
@@ -21,6 +22,7 @@ const timetableGrid = require('../../timetable-grid');
 const { Validator, int, str, isTime, minutesBetween } = require('../../util');
 const { back, createUser } = require('./shared');
 const schoolImport = require('../../school-import');
+const vacancy = require('../../vacancy');
 
 const r = express.Router();
 r.use('/admin', require('./shared').adminGuard);
@@ -49,7 +51,7 @@ function pinFree(pin, exceptId = 0) {
   return !db.get().prepare('SELECT 1 FROM users WHERE scanner_pin = ? AND id != ?').get(pin, exceptId);
 }
 
-const loadTeacher = (id) => db.get().prepare("SELECT * FROM users WHERE id = ? AND role = 'teacher'").get(id);
+const loadTeacher = (id) => db.get().prepare("SELECT * FROM users WHERE id = ? AND role = 'teacher' AND is_vacancy = 0").get(id);
 const canScanner = (user) => positions.can(user, 'scannerSetup', 'full');
 
 /* ---------- What a teacher teaches: section, subjects, classes ---------- */
@@ -116,7 +118,7 @@ function renderList(req, res, { errors = [], values = {}, status = 200 } = {}) {
       (SELECT COALESCE(SUM((CAST(substr(ts.end_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.end_time, 4, 2) AS INTEGER))
         - (CAST(substr(ts.start_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.start_time, 4, 2) AS INTEGER))), 0)
         FROM timetable_slots ts JOIN teaching_assignments ta ON ta.id = ts.assignment_id WHERE ta.teacher_id = u.id AND ts.term_id = @term) AS minutes
-    FROM users u WHERE u.role = 'teacher' AND (@q = '' OR u.full_name LIKE '%' || @q || '%' OR u.scanner_pin = @q)
+    FROM users u WHERE u.role = 'teacher' AND u.is_vacancy = 0 AND (@q = '' OR u.full_name LIKE '%' || @q || '%' OR u.scanner_pin = @q)
     ORDER BY u.full_name`).all({ year: year ? year.id : 0, term: current ? current.id : 0, q });
   const state = sync.stateByTeacher();
   rows.forEach((x) => { x.fingerprint = (state[x.id] || {}).enroll || null; });
@@ -129,7 +131,7 @@ function renderList(req, res, { errors = [], values = {}, status = 200 } = {}) {
     x.subjects = ids(x.subject_ids).map((id) => subjectById.get(id)).filter(Boolean);
   });
   res.status(status).render('admin/teachers', {
-    title: req.t('teachers.title'), rows, q, term: current || null, errors, values: { pin: sync.nextPin(), ...values }, ...choices,
+    title: req.t('teachers.title'), rows, q, term: current || null, errors, vacantCount: vacantLines(year && year.id, 0).filter((l) => positions.sectionAllows(req.user, l.section_id)).length, values: { pin: sync.nextPin(), ...values }, ...choices,
   });
 }
 
@@ -219,6 +221,92 @@ r.post('/admin/teachers/import', (req, res) => {
   importView(req, res, { text: keep ? '' : text, result: { stats, teachers, source: String(tt.source || '') }, kept: keep });
 });
 
+/* ---------- Lessons without a teacher ---------- */
+
+// Lessons that are in the timetable but have no teacher yet (the "To be assigned" placeholder,
+// see src/vacancy.js): one line per class and subject, with its times. Pick a teacher on any
+// number of lines and save; "same teacher for every line shown" fills them all at once.
+// Filters by section, class and subject keep the list short.
+function vacantLines(yearId, termId, { section, cls, subject } = {}) {
+  const d = db.get();
+  const vid = vacancy.find(d);
+  if (!vid || !yearId) return [];
+  const lines = d.prepare(`SELECT ta.id, ta.class_id, ta.subject_id, c.name AS class_name, c.level, c.section_id, s.code AS subject_code,
+      s.name_en AS subject_en, s.name_fr AS subject_fr
+    FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id
+    WHERE ta.teacher_id = @vid AND c.year_id = @year AND (@section = 0 OR c.section_id = @section) AND (@cls = 0 OR c.id = @cls) AND (@subject = 0 OR s.id = @subject)
+    ORDER BY c.name, s.name_fr`).all({ vid, year: yearId, section: section || 0, cls: cls || 0, subject: subject || 0 });
+  const slots = d.prepare('SELECT day_of_week, start_time, end_time FROM timetable_slots WHERE assignment_id = @id AND (@term = 0 OR term_id = @term) ORDER BY day_of_week, start_time');
+  for (const l of lines) {
+    const seen = new Set();
+    l.slots = slots.all({ id: l.id, term: termId || 0 }).filter((x) => { const k = `${x.day_of_week} ${x.start_time}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    l.minutes = l.slots.reduce((n, x) => n + minutesBetween(x.start_time, x.end_time), 0);
+  }
+  return lines;
+}
+
+function renderVacant(req, res, status = 200) {
+  const year = res.locals.year;
+  const d = db.get();
+  const { current } = year ? currentTerm(year.id, res.locals.today) : {};
+  const filter = { section: int(req.query.section) || 0, cls: int(req.query.class) || 0, subject: int(req.query.subject) || 0 };
+  const all = vacantLines(year && year.id, current && current.id).filter((l) => positions.sectionAllows(req.user, l.section_id));
+  const lines = all.filter((l) => (!filter.section || l.section_id === filter.section) && (!filter.cls || l.class_id === filter.cls) && (!filter.subject || l.subject_id === filter.subject));
+  const pick = (key) => [...new Map(all.map((l) => [l[key], l])).values()];
+  const teachers = d.prepare("SELECT u.id, u.full_name, u.active FROM users u WHERE u.role = 'teacher' AND u.is_vacancy = 0 ORDER BY u.full_name").all();
+  res.status(status).render('admin/teachers-vacant', {
+    title: req.t('vacant.title'), lines, total: all.length, filter, teachers,
+    sections: d.prepare('SELECT * FROM sections ORDER BY id').all().filter((x) => all.some((l) => l.section_id === x.id)),
+    classes: pick('class_id').sort((a, b) => a.class_name.localeCompare(b.class_name)),
+    subjects: pick('subject_id').sort((a, b) => a.subject_fr.localeCompare(b.subject_fr)),
+    query: req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '',
+  });
+}
+
+r.get('/admin/teachers/vacant', (req, res) => renderVacant(req, res));
+
+// Gives the chosen teacher every lesson of each line. When that teacher already teaches the
+// subject to the class, the lessons join that link; otherwise the line simply changes teacher.
+r.post('/admin/teachers/vacant', (req, res) => {
+  const d = db.get();
+  const vid = vacancy.find(d);
+  const back2 = `/admin/teachers/vacant${typeof req.body.query === 'string' && req.body.query.startsWith('?') ? req.body.query.slice(0, 300) : ''}`;
+  if (!vid) return back(res, back2, 'error', 'vacant.nothingPicked');
+  const isTeacher = d.prepare("SELECT id, full_name FROM users WHERE id = ? AND role = 'teacher' AND is_vacancy = 0");
+  const loadLine = d.prepare('SELECT ta.*, c.section_id FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.id = ? AND ta.teacher_id = ?');
+  const picks = [];
+  for (const [k, v] of Object.entries(req.body)) {
+    const m = /^t_(\d+)$/.exec(k);
+    const tid = int(Array.isArray(v) ? v[v.length - 1] : v);
+    if (!m || !tid) continue;
+    const line = loadLine.get(Number(m[1]), vid);
+    const teacher = isTeacher.get(tid);
+    if (line && teacher && positions.sectionAllows(req.user, line.section_id)) picks.push({ line, teacher });
+  }
+  if (!picks.length) return back(res, back2, 'error', 'vacant.nothingPicked');
+  const findA = d.prepare('SELECT id FROM teaching_assignments WHERE teacher_id = ? AND class_id = ? AND subject_id = ?');
+  const clashStmt = d.prepare(`SELECT 1 FROM timetable_slots a JOIN timetable_slots b ON b.term_id = a.term_id AND b.day_of_week = a.day_of_week
+      AND b.start_time < a.end_time AND a.start_time < b.end_time AND b.id != a.id
+    JOIN teaching_assignments tb ON tb.id = b.assignment_id
+    WHERE a.assignment_id = ? AND tb.teacher_id = ? AND tb.id != ? LIMIT 1`);
+  let clash = false;
+  d.transaction(() => {
+    for (const { line, teacher } of picks) {
+      if (clashStmt.get(line.id, teacher.id, line.id)) clash = true;
+      const ex = findA.get(teacher.id, line.class_id, line.subject_id);
+      if (ex) {
+        d.prepare('UPDATE timetable_slots SET assignment_id = ? WHERE assignment_id = ?').run(ex.id, line.id);
+        d.prepare('UPDATE class_sessions SET assignment_id = ? WHERE assignment_id = ?').run(ex.id, line.id);
+        d.prepare('DELETE FROM teaching_assignments WHERE id = ?').run(line.id);
+      } else {
+        d.prepare('UPDATE teaching_assignments SET teacher_id = ? WHERE id = ?').run(teacher.id, line.id);
+      }
+      db.audit({ entity: 'teaching_assignment', entityId: line.id, action: 'assign_teacher', userId: req.user.id, before: { teacher_id: vid }, after: { teacher_id: teacher.id, joined: ex ? ex.id : null } });
+    }
+  })();
+  back(res, back2, clash ? 'info' : 'ok', clash ? 'vacant.savedClash' : 'vacant.saved');
+});
+
 /* ---------- By section ---------- */
 
 // For one section: every teacher who teaches there (classes, subjects, hours a week there and
@@ -236,7 +324,7 @@ r.get('/admin/teachers/sections', (req, res) => {
   const termId = current ? current.id : 0;
   const mins = `COALESCE(SUM((CAST(substr(ts.end_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.end_time, 4, 2) AS INTEGER))
     - (CAST(substr(ts.start_time, 1, 2) AS INTEGER) * 60 + CAST(substr(ts.start_time, 4, 2) AS INTEGER))), 0)`;
-  const links = d.prepare(`SELECT ta.id, ta.teacher_id, ta.class_id, ta.subject_id, u.full_name, c.name AS class_name, c.level,
+  const links = d.prepare(`SELECT ta.id, ta.teacher_id, ta.class_id, ta.subject_id, u.full_name, u.is_vacancy, c.name AS class_name, c.level,
       s.name_en AS subject_en, s.name_fr AS subject_fr,
       (SELECT ${mins} FROM timetable_slots ts WHERE ts.assignment_id = ta.id AND ts.term_id = @term) AS minutes
     FROM teaching_assignments ta JOIN classes c ON c.id = ta.class_id JOIN subjects s ON s.id = ta.subject_id JOIN users u ON u.id = ta.teacher_id
@@ -246,6 +334,7 @@ r.get('/admin/teachers/sections', (req, res) => {
   const h = (m) => Math.round((m / 60) * 10) / 10;
   const teachers = new Map();
   for (const l of links) {
+    if (l.is_vacancy) continue;
     const x = teachers.get(l.teacher_id) || { id: l.teacher_id, full_name: l.full_name, classes: new Set(), subjects: new Map(), minutes: 0 };
     x.classes.add(l.class_name);
     x.subjects.set(l.subject_id, l);

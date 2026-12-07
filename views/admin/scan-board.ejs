@@ -24,7 +24,7 @@
     <thead><tr><th><%= t('common.time') %></th><th><%= t('common.teacher') %></th><th><%= t('scanner.lesson') %></th><th><%= t('scanner.scanIn') %></th><th><%= t('scanner.scanOut') %></th><th><%= t('attendance.status') %></th></tr></thead>
     <tbody><% rows.forEach(function (r) { var l = r.lesson; %>
       <tr><td><strong><%= r.start_time %>–<%= r.end_time %></strong></td>
-        <td><%= r.teacher_name %><% if (!r.has_pin) { %> <span class="small muted">(<%= t('scanner.noPin') %>)</span><% } %></td>
+        <td><% if (r.state === 'vacant') { %><a href="/admin/teachers/vacant?class=<%= r.class_id %>#a-<%= r.assignment_id %>"><%= t('vacant.assignOne') %></a><% } else { %><%= r.teacher_name %><% if (!r.has_pin) { %> <span class="small muted">(<%= t('scanner.noPin') %>)</span><% } %><% } %></td>
         <td><a href="/admin/scanner/calendar?class=<%= r.class_id %><%= date !== today ? '&date=' + date : '' %>"><%= r.class_name %></a> · <%= ln(r, 'subject') %></td>
         <td><%= l && l.in_time ? l.in_time.slice(11, 16) : '—' %></td>
         <td><%= l && l.out_time ? l.out_time.slice(11, 16) : '—' %></td>

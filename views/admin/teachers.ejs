@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <div class="page-head"><h1><%= t('teachers.title') %></h1>
-  <div class="no-print"><a class="btn" href="/admin/teachers/sections"><%= t('teachers.bySection') %></a> <a class="btn" href="/admin/teachers/import"><%= t('teachers.importButton') %></a> <a class="btn btn-primary" href="#add-teacher"><%= t('teachers.add') %></a></div></div>
+  <div class="no-print"><a class="btn" href="/admin/teachers/sections"><%= t('teachers.bySection') %></a> <a class="btn" href="/admin/teachers/import"><%= t('teachers.importButton') %></a><% if (vacantCount) { %> <a class="btn" href="/admin/teachers/vacant"><%= t('vacant.listButton', { n: vacantCount }) %></a><% } %> <a class="btn btn-primary" href="#add-teacher"><%= t('teachers.add') %></a></div></div>
 <p class="help"><%= t('teachers.help') %></p>
 <form method="get" class="filters no-print">
   <label><%= t('common.search') %><input name="q" value="<%= q %>" placeholder="<%= t('teachers.searchHint') %>"></label><button class="btn"><%= t('common.show') %></button>

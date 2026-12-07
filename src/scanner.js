@@ -280,7 +280,7 @@ function board(date, teacherId) {
   const settings = db.getSettings();
   const nowMin = nowMinFor(date, settings);
   const r = rules(settings);
-  const teachers = d.prepare(`SELECT id, full_name, scanner_pin FROM users WHERE role = 'teacher' ${teacherId ? 'AND id = ?' : ''} ORDER BY full_name`)
+  const teachers = d.prepare(`SELECT id, full_name, scanner_pin, is_vacancy FROM users WHERE role = 'teacher' ${teacherId ? 'AND id = ?' : ''} ORDER BY full_name`)
     .all(...(teacherId ? [teacherId] : []));
   const lessonStmt = d.prepare('SELECT * FROM scan_lessons WHERE slot_id = ? AND date = ?');
   const sessStmt = d.prepare('SELECT id, status, source FROM class_sessions WHERE slot_id = ? AND date = ?');
@@ -291,6 +291,8 @@ function board(date, teacherId) {
       const sess = sessStmt.get(slot.id, date);
       let state = l ? l.state : (nowMin < toMin(slot.start_time) + r.lateLimit ? 'waiting' : 'no_scan');
       if (l && l.decision !== 'auto') state = l.decision;
+      // A lesson with no teacher yet: nobody can scan for it, so it is never counted as missed.
+      if (tch.is_vacancy) state = 'vacant';
       rows.push({ ...slot, teacher_name: tch.full_name, has_pin: !!tch.scanner_pin, lesson: l, session: sess, state,
         late: l && l.late_min > r.grace, early: l && l.early_min > r.early });
     }

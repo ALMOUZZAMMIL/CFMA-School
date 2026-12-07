@@ -65,7 +65,7 @@ r.get('/progress', auth.requireTeacherOr('plans'), (req, res) => {
     byTeacher.push(...[...m.values()].filter((t) => t.late).sort((a, b) => b.far - a.far || b.late - a.late || b.worst - a.worst));
   }
   const classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id).filter((c) => !mine || mine.has(c.id));
-  const teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' ORDER BY full_name").all();
+  const teachers = db.get().prepare("SELECT id, full_name FROM users WHERE role = 'teacher' AND is_vacancy = 0 ORDER BY full_name").all();
   res.render('progress/list', {
     title: req.t('progress.title'), rows, counts, state, byTeacher, asOf, classes, teachers, q: req.query, total: all.length,
     grace: Number(settings.progress_grace_days) || 5, alertDays: Number(settings.progress_alert_days) || 15,

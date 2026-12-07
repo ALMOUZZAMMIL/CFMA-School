@@ -14,6 +14,8 @@
     <li><%= t('teachers.importNewSubjects', { n: result.stats.subjects }) %></li>
     <li><%= t('teachers.importNewClasses', { n: result.stats.classes }) %></li>
     <li><%= t('teachers.importNewLessons', { n: result.stats.slots }) %></li>
+    <% if (result.stats.slotsRetired || result.stats.classesRetired) { %><li><%= t('teachers.importRetired', { slots: result.stats.slotsRetired, classes: result.stats.classesRetired }) %></li><% } %>
+    <% if (result.stats.slotsKept) { %><li><%= t('teachers.importKept', { slots: result.stats.slotsKept }) %></li><% } %>
   </ul>
   <div class="table-wrap"><table class="compact">
     <thead><tr><th><%= t('teachers.importCode') %></th><th><%= t('fields.full_name') %></th><th class="num"><%= t('teachers.importHours') %></th></tr></thead>
