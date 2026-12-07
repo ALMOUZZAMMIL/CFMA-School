@@ -20,35 +20,17 @@ const scanner = require('../../scanner');
 const sync = require('../../scanner-sync');
 const timetableGrid = require('../../timetable-grid');
 const { Validator, int, str, isTime, minutesBetween } = require('../../util');
-const { back, createUser } = require('./shared');
+const { back, createUser, usernameFor, pinFree, PIN, PHONE } = require('./shared');
 const schoolImport = require('../../school-import');
 const vacancy = require('../../vacancy');
 
 const r = express.Router();
 r.use('/admin', require('./shared').adminGuard);
 
-const PIN = /^[0-9]{1,9}$/;
-const PHONE = /^[+\d][\d\s-]{5,20}$/;
 
 function currentTerm(yearId, today) {
   const terms = db.get().prepare('SELECT * FROM terms WHERE year_id = ? ORDER BY ordinal').all(yearId);
   return { terms, current: terms.find((t) => today >= t.start_date && today <= t.end_date) || terms.find((t) => t.start_date > today) || terms[terms.length - 1] };
-}
-
-// "Ngono Marie-Claire" -> "ngono.marie-claire", then ngono.marie-claire2... if taken.
-function usernameFor(fullName, exceptId = 0) {
-  const words = String(fullName).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean);
-  let base = (words.length > 1 ? `${words[0]}.${words[words.length - 1]}` : words[0] || 'enseignant').slice(0, 34);
-  if (base.length < 3) base = `${base}.ens`;
-  const taken = db.get().prepare('SELECT 1 FROM users WHERE username = ? AND id != ?');
-  let name = base;
-  for (let i = 2; taken.get(name, exceptId); i++) name = `${base}${i}`;
-  return name;
-}
-
-function pinFree(pin, exceptId = 0) {
-  return !db.get().prepare('SELECT 1 FROM users WHERE scanner_pin = ? AND id != ?').get(pin, exceptId);
 }
 
 const loadTeacher = (id) => db.get().prepare("SELECT * FROM users WHERE id = ? AND role = 'teacher' AND is_vacancy = 0").get(id);

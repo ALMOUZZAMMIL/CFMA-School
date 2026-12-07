@@ -17,6 +17,7 @@ const AREA_RULES = [
   [/^\/admin\/(students|guardians)(\/|$)/, 'students', 'full'],
   [/^\/admin\/(structure|classes|closures|sections|subjects|terms|years)(\/|$)/, 'structure', 'full'],
   [/^\/admin\/(timetable|assignments|slots|teachers)(\/|$)/, 'timetable', 'full'],
+  [/^\/admin\/staff(\/|$)/, 'accounts', 'full'],
   [/^\/admin\/settings(\/|$)/, 'settings', 'full'],
   [/^\/admin\/outbox(\/|$)/, 'announcements', 'full'],
   [/^\/admin\/audit(\/|$)/, 'audit', 'view'],
@@ -56,6 +57,25 @@ function createUser({ username, full_name, role, language, phone, email }, admin
   return { id, password: pw };
 }
 
+const PIN = /^[0-9]{1,9}$/; // fingerprint scanner staff number
+const PHONE = /^[+\d][\d\s-]{5,20}$/;
+
+// "Ngono Marie-Claire" -> "ngono.marie-claire", then ngono.marie-claire2... if taken.
+function usernameFor(fullName, exceptId = 0) {
+  const words = String(fullName).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean);
+  let base = (words.length > 1 ? `${words[0]}.${words[words.length - 1]}` : words[0] || 'enseignant').slice(0, 34);
+  if (base.length < 3) base = `${base}.ens`;
+  const taken = db.get().prepare('SELECT 1 FROM users WHERE username = ? AND id != ?');
+  let name = base;
+  for (let i = 2; taken.get(name, exceptId); i++) name = `${base}${i}`;
+  return name;
+}
+
+function pinFree(pin, exceptId = 0) {
+  return !db.get().prepare('SELECT 1 FROM users WHERE scanner_pin = ? AND id != ?').get(pin, exceptId);
+}
+
 function validUsername(u) { return /^[a-zA-Z0-9._-]{3,40}$/.test(u); }
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 function emailTaken(email, exceptId) {
@@ -63,4 +83,4 @@ function emailTaken(email, exceptId) {
 }
 
 
-module.exports = { adminGuard, AREA_RULES, ROLES, back, tempPassword, createUser, validUsername, EMAIL, emailTaken };
+module.exports = { adminGuard, AREA_RULES, ROLES, back, tempPassword, createUser, validUsername, EMAIL, emailTaken, usernameFor, pinFree, PIN, PHONE };

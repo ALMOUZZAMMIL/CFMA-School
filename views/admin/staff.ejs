@@ -1,0 +1,39 @@
+<%- include('../partials/head') %>
+<div class="page-head"><h1><%= t('staff.title') %></h1>
+  <div class="no-print"><a class="btn" href="/admin/scanner/office"><%= t('staff.attendanceMonth') %></a> <a class="btn btn-primary" href="#add-staff"><%= t('staff.add') %></a></div></div>
+<p class="help"><%= t('staff.help') %></p>
+<form method="get" class="filters no-print">
+  <label><%= t('common.search') %><input name="q" value="<%= q %>" placeholder="<%= t('staff.searchHint') %>"></label><button class="btn"><%= t('common.show') %></button>
+</form>
+<% if (!rows.length) { %><div class="empty"><p><%= t('staff.none') %></p></div><% } else { %>
+<p class="small muted"><%= t('staff.count', { n: rows.length }) %></p>
+<div class="table-wrap"><table>
+  <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('staff.job') %></th><th><%= t('staff.rights') %></th><th><%= t('fields.phone') %></th><th class="num"><%= t('scanner.pin') %></th><th><%= t('teachers.fingerprint') %></th><th><%= t('staff.today') %></th></tr></thead>
+  <tbody><% rows.forEach(function (x) { %>
+    <tr><td><a href="/admin/staff/<%= x.id %>"><%= x.full_name %></a> <a class="small no-print" href="/admin/staff/<%= x.id %>#details"><%= t('staff.modify') %></a><% if (x.role === 'teacher') { %> <span class="badge badge-none"><%= t('staff.alsoTeaches') %></span><% } %><% if (!x.active) { %> <span class="small muted">(<%= t('staff.noSignIn') %>)</span><% } %></td>
+      <td><%= x.job_title || (x.position ? t('positions.p.' + x.position) : '—') %></td>
+      <td class="small"><%= x.position ? t('positions.p.' + x.position) + (x.section ? ' · ' + ln(x.section) : '') : (x.role === 'admin' && !x.job_title ? t('positions.p.principal') : x.role === 'bursar' ? t('roles.bursar') : t('staff.noRights')) %></td>
+      <td class="small"><%= x.phone || '—' %></td>
+      <td class="num"><%= x.scanner_pin || '—' %></td>
+      <td><%- include('../partials/fingerprint-state', { fp: x.fingerprint, pin: x.scanner_pin }) %></td>
+      <td class="small"><% if (x.today) { %><%= t('staff.inAt', { time: x.today.first.slice(11, 16) }) %><% if (x.today.last) { %> · <%= t('staff.outAt', { time: x.today.last.slice(11, 16) }) %><% } %><% } else { %><span class="muted">—</span><% } %></td></tr>
+  <% }) %></tbody>
+</table></div>
+<% } %>
+<section class="card no-print" id="add-staff">
+  <h2><%= t('staff.add') %></h2>
+  <p class="help"><%= t('staff.addHelp') %></p>
+  <%- include('../partials/errors', { errors }) %>
+  <form method="post" action="/admin/staff" class="form" data-once>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-3">
+      <div><label for="full_name"><%= t('fields.full_name') %></label><input id="full_name" name="full_name" value="<%= values.full_name || '' %>" required maxlength="120"></div>
+      <div><label for="phone"><%= t('fields.phone') %> <span class="help-inline">(<%= t('common.optional') %>)</span></label><input id="phone" name="phone" type="tel" value="<%= values.phone || '' %>" placeholder="+237 6XX XX XX XX"></div>
+      <div><label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.pin || '' %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code"><p class="help"><%= t('teachers.pinHelp') %></p></div>
+    </div>
+    <%- include('../partials/staff-fields', { prefix: 'new-', values: values }) %>
+    <label class="check"><input type="checkbox" name="teaches" value="1" <%= values.teaches ? 'checked' : '' %>> <%= t('staff.teachesToo') %></label>
+    <button class="btn btn-primary"><%= t('staff.addButton') %></button>
+  </form>
+</section>
+<%- include('../partials/foot') %>
