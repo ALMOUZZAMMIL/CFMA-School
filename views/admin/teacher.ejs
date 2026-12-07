@@ -1,0 +1,88 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/teachers">← <%= t('teachers.title') %></a></p>
+<div class="page-head"><h1><%= tch.full_name %></h1><% if (tch.position) { %><span class="badge badge-none"><%= t('positions.p.' + tch.position) %></span><% } %></div>
+<% if (created) { %>
+<div class="alert alert-ok credentials" role="status">
+  <p><strong><%= t('teachers.created') %></strong></p>
+  <p><%= t('fields.username') %>: <code><%= created.username %></code> · <%= t('admin.tempPassword') %>: <code><%= created.password %></code></p>
+  <p class="small"><%= t('teachers.createdHelp') %></p>
+</div>
+<% } %>
+<div class="grid-2">
+<section class="card" id="details">
+  <h2><%= t('teachers.details') %></h2>
+  <%- include('../partials/errors', { errors }) %>
+  <form method="post" action="/admin/teachers/<%= tch.id %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label for="full_name"><%= t('fields.full_name') %></label><input id="full_name" name="full_name" value="<%= values.full_name || tch.full_name %>" required maxlength="120">
+    <label for="phone"><%= t('fields.phone') %></label><input id="phone" name="phone" type="tel" value="<%= values.phone !== undefined ? (values.phone || '') : (tch.phone || '') %>">
+    <label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.pin !== undefined ? (values.pin || '') : (tch.scanner_pin || '') %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code">
+    <label class="check"><input type="checkbox" name="office" value="1" <%= tch.office_staff ? 'checked' : '' %>> <%= t('teachers.officeToo') %></label>
+    <p class="small muted"><%= t('fields.username') %>: <code><%= tch.username %></code><% if (can('accounts', 'full')) { %> · <a href="/admin/users/<%= tch.id %>"><%= t('teachers.accountPage') %></a><% } %></p>
+    <button class="btn btn-primary"><%= t('common.save') %></button>
+  </form>
+</section>
+<section class="card" id="fingerprint">
+  <h2><%= t('teachers.fingerprint') %></h2>
+  <p><%- include('../partials/fingerprint-state', { fp: fingerprint.enroll || null, pin: tch.scanner_pin }) %><% if (tch.scanner_pin) { %> <span class="small muted"><%= t('scanner.pin') %> <strong><%= tch.scanner_pin %></strong></span><% } %></p>
+  <% if (!canScanner) { %><p class="help"><%= t('teachers.fpNoRight') %></p>
+  <% } else if (!devices.length) { %><p class="help"><%= t('teachers.fpNoDevice') %></p><a class="btn" href="/admin/scanner"><%= t('nav.scanner') %></a>
+  <% } else if (!tch.scanner_pin) { %><p class="help"><%= t('teachers.needPin') %></p>
+  <% } else { %>
+  <ol class="steps small"><li><%= t('teachers.fpStep1') %></li><li><%= t('teachers.fpStep2', { pin: tch.scanner_pin }) %></li><li><%= t('teachers.fpStep3') %></li></ol>
+  <form method="post" action="/admin/teachers/<%= tch.id %>/fingerprint" class="form no-print">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (devices.length > 1) { %><label for="device_id"><%= t('teachers.whichScanner') %></label><select id="device_id" name="device_id"><% devices.forEach(function (dv) { %><option value="<%= dv.id %>"><%= dv.name || dv.serial %></option><% }) %></select><% } else { %><input type="hidden" name="device_id" value="<%= devices[0].id %>"><% } %>
+    <div class="actions"><button class="btn btn-primary" name="action" value="enrol"><%= t('teachers.fpTake') %></button> <button class="btn" name="action" value="send"><%= t('teachers.fpSend') %></button></div>
+  </form>
+  <p class="help"><%= t('teachers.fpManual', { pin: tch.scanner_pin }) %></p>
+  <% } %>
+</section>
+</div>
+
+<section class="card" id="week">
+  <div class="card-head"><h2><%= t('teachers.week') %></h2>
+    <% if (terms.length) { %><form method="get" class="filters no-print"><label><%= t('common.term') %><select name="term"><% terms.forEach(function (tm) { %><option value="<%= tm.id %>" <%= tm.id === termId ? 'selected' : '' %>><%= tm.name %></option><% }) %></select></label><button class="btn btn-small"><%= t('common.show') %></button></form><% } %></div>
+  <p class="small muted"><%= t('timetable.summary', { lessons: slots.length, hours: fmt.number(hours) }) %></p>
+  <% if (grid) { %>
+  <div class="table-wrap"><table class="tt-grid">
+    <thead><tr><th class="tt-time"><%= t('common.time') %></th><% grid.days.forEach(function (d) { %><th><%= t('days.' + d) %></th><% }) %></tr></thead>
+    <tbody><% grid.rows.forEach(function (r) { if (r.type === 'break') { %>
+      <tr class="tt-break"><td class="tt-time"><%= r.start %>–<%= r.end %></td><td colspan="<%= grid.days.length %>"><%= t(r.minutes >= 30 ? 'timetable.longBreak' : 'timetable.shortBreak', { minutes: r.minutes }) %></td></tr>
+    <% } else { %><tr><td class="tt-time"><%= r.start %><span>–<%= r.end %></span></td>
+      <% grid.days.forEach(function (d) { var c = r.cells[d]; if (!c || c.covered) return; %>
+        <td<% if (c.span > 1) { %> rowspan="<%= c.span %>"<% } %> class="<%= c.slots.length ? 'tt-lesson tt-c' + (c.slots[0].subject_id % 8) : 'tt-free' %>">
+          <% c.slots.forEach(function (s) { %><strong><%= ln(s, 'subject') %></strong><span><%= s.class_name %></span><% if (s.room) { %><span class="tt-who"><%= s.room %></span><% } %><% }) %>
+        </td><% }) %></tr>
+    <% } }) %></tbody>
+  </table></div>
+  <% } else { %><div class="empty"><p><%= t('teachers.noLessons') %></p></div><% } %>
+  <% if (slots.length) { %>
+  <details class="no-print"><summary><%= t('teachers.lessonList') %></summary>
+    <ul class="list"><% slots.forEach(function (s) { %><li><%= t('days.' + s.day_of_week) %> <%= s.start_time %>–<%= s.end_time %> · <%= s.class_name %> · <%= ln(s, 'subject') %><%= s.room ? ' · ' + s.room : '' %>
+      <form method="post" action="/admin/teachers/<%= tch.id %>/lessons/<%= s.id %>/delete" class="inline" data-confirm="<%= t('common.confirmDelete') %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger"><%= t('common.delete') %></button></form></li><% }) %></ul>
+  </details>
+  <% } %>
+</section>
+
+<section class="card no-print" id="add-lesson">
+  <h2><%= t('teachers.addLesson') %></h2>
+  <% if (!terms.length) { %><p class="help"><%= t('admin.needTerms') %></p><% } else { %>
+  <p class="help"><%= t('teachers.addLessonHelp') %></p>
+  <form method="post" action="/admin/teachers/<%= tch.id %>/lessons" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-3">
+      <div><label for="class_id"><%= t('common.class') %></label><select id="class_id" name="class_id" required><option value=""><%= t('common.choose') %></option><% groups.forEach(function (g) { %><optgroup label="<%= ln(g, 'section') %>"><% g.cycles.forEach(function (cy) { cy.classes.forEach(function (k) { k.items.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) }) }) %></optgroup><% }) %></select></div>
+      <div><label for="subject_id"><%= t('common.subject') %></label><select id="subject_id" name="subject_id" required><option value=""><%= t('common.choose') %></option><% subjects.forEach(function (s) { %><option value="<%= s.id %>"><%= ln(s) %></option><% }) %></select></div>
+      <div><label for="term_id"><%= t('common.term') %></label><select id="term_id" name="term_id"><option value="all"><%= t('teachers.allTerms') %></option><% terms.forEach(function (tm) { %><option value="<%= tm.id %>"><%= tm.name %></option><% }) %></select></div>
+      <div><label for="day_of_week"><%= t('common.day') %></label><select id="day_of_week" name="day_of_week"><% [1,2,3,4,5,6].forEach(function (d) { %><option value="<%= d %>"><%= t('days.' + d) %></option><% }) %></select></div>
+      <div><label for="start_time"><%= t('fields.start_time') %></label><input id="start_time" type="time" name="start_time" required></div>
+      <div><label for="end_time"><%= t('fields.end_time') %></label><input id="end_time" type="time" name="end_time" required></div>
+      <div><label for="room"><%= t('common.room') %> <span class="help-inline">(<%= t('common.optional') %>)</span></label><input id="room" name="room" maxlength="40"></div>
+    </div>
+    <button class="btn btn-primary"><%= t('teachers.addLessonButton') %></button>
+  </form>
+  <% } %>
+  <% if (taught.length) { %><h3><%= t('teachers.teaches') %></h3><ul class="list small"><% taught.forEach(function (a) { %><li><%= a.class_name %> · <%= ln(a, 'subject') %> <span class="muted">(<%= t('teachers.slotCount', { n: a.slots }) %>)</span></li><% }) %></ul><% } %>
+</section>
+<%- include('../partials/foot') %>

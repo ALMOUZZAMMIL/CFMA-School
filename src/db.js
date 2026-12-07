@@ -49,7 +49,10 @@ const DEFAULT_SETTINGS = {
   scanner_double_scan_min: '2',   // two scans this close together count as one
   scanner_back_to_back_min: '10', // lessons this close together are covered by one pair of scans
   scanner_lock_manual: '1',       // once a scanner is active, teachers cannot type in timetabled lessons
-  scanner_start_date: '',         // set when the first scanner is approved; no "missed" lessons before it
+  scanner_start_date: '',
+  // Teachers: may they sign in, and change their own teaching records? See src/teacher-access.js.
+  teacher_signin: '0',
+  teacher_edits: '0',         // set when the first scanner is approved; no "missed" lessons before it
 };
 
 let db;

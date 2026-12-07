@@ -2,16 +2,30 @@
 <div class="page-head"><h1><%= t('hours.title') %></h1>
   <div class="no-print"><button class="btn" data-print><%= t('common.print') %></button>
   <a class="btn" href="<%= originalUrl + (originalUrl.indexOf('?') >= 0 ? '&' : '?') %>format=csv"><%= t('common.exportCsv') %></a></div></div>
+<%
+  // Links to the previous and next period, keeping the other filters.
+  var keep = ['teacher', 'class', 'subject', 'by'].filter(function (k) { return f[k + 'Id'] || (k === 'by'); }).map(function (k) { return k === 'by' ? 'by=' + by : k + '=' + f[k + 'Id']; });
+  var link = function (extra) { return '/reports/hours?' + ['period=' + f.period].concat(extra, keep).join('&'); };
+  var prev = f.range.prev ? link(['date=' + f.range.prev]) : f.range.prevTerm ? link(['term=' + f.range.prevTerm.id]) : null;
+  var next = f.range.next ? link(['date=' + f.range.next]) : f.range.nextTerm ? link(['term=' + f.range.nextTerm.id]) : null;
+%>
+<nav class="period-tabs no-print" aria-label="<%= t('hours.periodLabel') %>"><% periods.forEach(function (p) { %><a class="btn btn-small<%= f.period === p ? ' btn-primary' : '' %>" href="<%= '/reports/hours?' + ['period=' + p, 'date=' + f.date].concat(keep).join('&') %>"<%= f.period === p ? ' aria-current="page"' : '' %>><%= t('hours.periods.' + p) %></a><% }) %></nav>
 <form method="get" class="filters no-print">
-  <label><%= t('common.term') %><select name="term"><option value=""><%= t('hours.wholeYear') %></option><% terms.forEach(function (tm) { %><option value="<%= tm.id %>" <%= tm.id === f.termId ? 'selected' : '' %>><%= tm.name %></option><% }) %></select></label>
+  <input type="hidden" name="period" value="<%= f.period %>">
+  <% if (f.period === 'term') { %><label><%= t('common.term') %><select name="term"><option value=""><%= t('hours.wholeYear') %></option><% terms.forEach(function (tm) { %><option value="<%= tm.id %>" <%= tm.id === f.termId ? 'selected' : '' %>><%= tm.name %></option><% }) %></select></label><% } %>
   <% if (teachers.length) { %><label><%= t('common.teacher') %><select name="teacher"><option value=""><%= t('common.allTeachers') %></option><% teachers.forEach(function (x) { %><option value="<%= x.id %>" <%= x.id === f.teacherId ? 'selected' : '' %>><%= x.full_name %></option><% }) %></select></label><% } %>
   <label><%= t('common.class') %><select name="class"><option value=""><%= t('common.all') %></option><% classes.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === f.classId ? 'selected' : '' %>><%= c.name %></option><% }) %></select></label>
   <label><%= t('common.subject') %><select name="subject"><option value=""><%= t('common.all') %></option><% subjects.forEach(function (s) { %><option value="<%= s.id %>" <%= s.id === f.subjectId ? 'selected' : '' %>><%= ln(s) %></option><% }) %></select></label>
   <label><%= t('hours.groupBy') %><select name="by"><% ['assignment','teacher','class','subject'].forEach(function (b) { %><option value="<%= b %>" <%= by === b ? 'selected' : '' %>><%= t('hours.by.' + b) %></option><% }) %></select></label>
-  <label><%= t('progress.asOf') %><input type="date" name="date" value="<%= f.asOf %>"></label>
+  <% if (f.period !== 'term') { %><label><%= t(f.period === 'year' ? 'progress.asOf' : 'hours.dateIn') %><input type="date" name="date" value="<%= f.date %>"></label><% } %>
   <button class="btn"><%= t('common.show') %></button>
 </form>
-<p class="muted"><%= t('hours.period', { from: fmt.date(from), to: fmt.date(to) }) %></p>
+<div class="period-head">
+  <% if (prev) { %><a class="btn btn-small no-print" href="<%= prev %>" aria-label="<%= t('hours.prev') %>">‹</a><% } %>
+  <h2 class="period-title"><%= t('hours.periods.' + f.period) %> · <%= f.range.term ? f.range.term.name + ' · ' : '' %><%= f.range.from === f.range.to ? fmt.date(f.range.from) : t('hours.range', { from: fmt.date(f.range.from), to: fmt.date(f.range.to) }) %></h2>
+  <% if (next) { %><a class="btn btn-small no-print" href="<%= next %>" aria-label="<%= t('hours.next') %>">›</a><% } %>
+</div>
+<% if (to < f.range.to && to >= from) { %><p class="small muted"><%= t('hours.countedTo', { date: fmt.date(to) }) %></p><% } %>
 <details class="help no-print"><summary><%= t('hours.howTitle') %></summary><p><%= t('hours.how') %></p></details>
 <% if (!rows.length) { %><div class="empty"><p><%= t('hours.empty') %></p></div><% } else { %>
 <div class="table-wrap"><table>
@@ -35,5 +49,18 @@
     <td class="num"><%= tot.scheduled ? Math.round((tot.held + tot.makeup) / tot.scheduled * 100) + '%' : '—' %></td><td class="num"><%= tot.notRecorded %></td><td class="num"><%= tot.makeupPending %></td></tr></tfoot>
 </table></div>
 <p class="small muted"><%= t('hours.unit') %></p>
+<% } %>
+<% if (daily) { %>
+<section class="card print-break" id="daily">
+  <h2><%= t('hours.dailyTitle') %></h2>
+  <p class="help"><%= t('hours.dailyHelp') %></p>
+  <% if (!daily.rows.length) { %><p class="muted"><%= t('hours.dailyEmpty') %></p><% } else { var dayTot = {}; var grand = 0; %>
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th><%= t('common.teacher') %></th><% daily.days.forEach(function (d) { %><th class="num"><%= fmt.shortDay(d) %></th><% }) %><th class="num"><%= t('common.total') %></th></tr></thead>
+    <tbody><% daily.rows.forEach(function (r) { grand += r.total; %><tr><td><%= r.teacher_name %></td><% daily.days.forEach(function (d) { dayTot[d] = (dayTot[d] || 0) + (r.byDay[d] || 0); %><td class="num"><%= r.byDay[d] ? fmt.number(r.byDay[d]) : '' %></td><% }) %><th class="num"><%= fmt.number(r.total) %></th></tr><% }) %></tbody>
+    <tfoot><tr><th><%= t('common.total') %></th><% daily.days.forEach(function (d) { %><td class="num"><%= fmt.number(Math.round(dayTot[d] * 10) / 10) %></td><% }) %><th class="num"><%= fmt.number(Math.round(grand * 10) / 10) %></th></tr></tfoot>
+  </table></div>
+  <% } %>
+</section>
 <% } %>
 <%- include('../partials/foot') %>

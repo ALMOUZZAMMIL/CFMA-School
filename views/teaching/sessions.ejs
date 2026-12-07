@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <div class="page-head"><h1><%= t('teaching.sessionsTitle') %></h1></div>
-<% if (assignments.length) { %>
+<% if (assignments.length && !teacherReadOnly) { %>
 <details class="card no-print">
   <summary><%= t('teaching.recordExtra') %></summary>
   <p class="help"><%= t('teaching.recordExtraHelp') %></p>

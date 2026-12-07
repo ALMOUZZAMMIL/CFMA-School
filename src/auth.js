@@ -101,7 +101,8 @@ function loadSession(req, res, next) {
       const idle = !(now - lastSeen < idleLimitMs(row.role));
       // Also caps sessions created before a role's lifetime was shortened.
       const tooOld = !(now - parseDbTime(row.session_created_at) < maxLifetimeMs(row.role));
-      if (row.expires_at > new Date(now).toISOString() && row.active && !idle && !tooOld) {
+      const paused = row.active && !require('./teacher-access').signInAllowed(row);
+      if (row.expires_at > new Date(now).toISOString() && row.active && !paused && !idle && !tooOld) {
         // A status check (used by the page to warn before sign-out) must not count as activity.
         const touch = req.path !== '/session/status' && now - lastSeen >= TOUCH_EVERY_MS;
         if (touch) db.get().prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(dbTime(now), hash);
@@ -114,7 +115,9 @@ function loadSession(req, res, next) {
       } else {
         destroySession(token);
         clearSessionCookie(res);
-        if (row.active) {
+        if (paused) {
+          res.append('Set-Cookie', 'flash=info|auth.teachersPaused; Path=/; Max-Age=60; SameSite=Lax; HttpOnly');
+        } else if (row.active) {
           res.append('Set-Cookie', 'flash=info|auth.sessionExpired; Path=/; Max-Age=60; SameSite=Lax; HttpOnly');
           req.sessionJustExpired = true;
         }

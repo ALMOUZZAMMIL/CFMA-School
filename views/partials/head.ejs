@@ -63,6 +63,7 @@
     </div>
   </details>
   <% } %>
+  <% if (user) { %><button type="button" class="iconbtn print-btn" data-print title="<%= t('common.print') %>"><%- include('icon', { name: 'print' }) %><span class="sr"><%= t('common.print') %></span></button><% } %>
   <% if (menu && menu.bell) { %>
   <a class="iconbtn bell" href="<%= menu.bell.href %>" title="<%= t(menu.bell.key) %>"><%- include('icon', { name: 'bell' }) %><span class="sr"><%= t(menu.bell.key) %></span><% if (menu.bell.count) { %><span class="bell-count"><%= menu.bell.count %></span><% } %></a>
   <% } %>
@@ -88,6 +89,8 @@
 </div>
 <% } %>
 <main id="main" class="container">
+<% if (user) { %><div class="print-only print-header"><%- include('mark', { size: 'sm' }) %><div><strong><%= settings.school_name %></strong><% if (typeof title !== 'undefined' && title) { %><span><%= title %></span><% } %></div><small><%= t('common.printedOn', { date: fmt.date(today), name: user.full_name }) %></small></div><% } %>
+<% if (teacherReadOnly && !can('teaching', 'full')) { %><p class="alert alert-info no-print" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('teachers.readOnlyBanner') %></p><% } %>
 <% if (flash) { %>
   <div class="alert alert-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>">
     <span class="alert-icon" aria-hidden="true"><%= flash.type === 'ok' ? '✓' : flash.type === 'error' ? '!' : 'i' %></span> <%= flash.message %>

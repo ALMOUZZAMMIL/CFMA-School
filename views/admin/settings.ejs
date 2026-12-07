@@ -45,6 +45,10 @@
   <label class="check"><input type="checkbox" name="prepare_sms_for_absences" value="1" <%= settings.prepare_sms_for_absences === '1' ? 'checked' : '' %>> <%= t('settings.prepare_sms_for_absences') %></label>
   <p class="help"><%= t('settings.smsHelp') %></p>
 
+  <h2 id="teachers"><%= t('settings.teachersTitle') %></h2>
+  <p class="help"><%= t('settings.teachersHelp') %></p>
+  <label class="check"><input type="checkbox" name="teacher_signin" value="1" <%= settings.teacher_signin === '1' ? 'checked' : '' %>> <%= t('settings.teacher_signin') %></label>
+  <label class="check"><input type="checkbox" name="teacher_edits" value="1" <%= settings.teacher_edits === '1' ? 'checked' : '' %>> <%= t('settings.teacher_edits') %></label>
   <h2><%= t('settings.visibility') %></h2>
   <label class="check"><input type="checkbox" name="show_attendance_to_parents" value="1" <%= settings.show_attendance_to_parents === '1' ? 'checked' : '' %>> <%= t('settings.show_attendance_to_parents') %></label>
   <label class="check"><input type="checkbox" name="show_attendance_to_students" value="1" <%= settings.show_attendance_to_students === '1' ? 'checked' : '' %>> <%= t('settings.show_attendance_to_students') %></label>

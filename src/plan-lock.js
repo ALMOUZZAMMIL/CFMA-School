@@ -58,15 +58,17 @@ function state(user, plan, now = nowUtc(), today = now.slice(0, 10)) {
   const positions = require('./positions');
   const isAdmin = positions.can(user, 'plans', 'approve') && positions.sectionAllows(user, plan.section_id);
   const isTeacher = user.role === 'teacher' && teaches(user.id, plan);
+  // While the administration has paused teacher changes (Settings), a teacher only reads.
+  const teacherMay = isTeacher && require('./teacher-access').teacherWrites();
   const open = windowOpen(plan, now);
   const mine = open && plan.edit_user_id === user.id;
   const terms = openTerms(plan.year_id, today);
   const limited = windowsDefined(plan.year_id);
   let canEdit = false;
-  if (plan.status === 'draft') canEdit = isAdmin || (isTeacher && (!limited || terms.length > 0));
-  else canEdit = mine && (isAdmin || isTeacher);
+  if (plan.status === 'draft') canEdit = isAdmin || (teacherMay && (!limited || terms.length > 0));
+  else canEdit = mine && (isAdmin || teacherMay);
   const submitted = new Set(db.get().prepare('SELECT term_id FROM plan_term_submissions WHERE plan_id = ?').all(plan.id).map((r) => r.term_id));
-  const termIds = isTeacher && plan.status === 'locked' && !canEdit ? terms.filter((t) => !submitted.has(t.id)).map((t) => t.id) : [];
+  const termIds = teacherMay && plan.status === 'locked' && !canEdit ? terms.filter((t) => !submitted.has(t.id)).map((t) => t.id) : [];
   const pending = isTeacher
     ? db.get().prepare("SELECT * FROM plan_change_requests WHERE plan_id = ? AND requested_by = ? AND status = 'pending' ORDER BY id DESC LIMIT 1").get(plan.id, user.id)
     : null;
@@ -83,7 +85,7 @@ function state(user, plan, now = nowUtc(), today = now.slice(0, 10)) {
     termIds,
     canSubmit: canEdit,
     canSubmitTerms: termIds.length > 0,
-    canRequest: isTeacher && plan.status === 'locked' && !mine && !pending,
+    canRequest: teacherMay && plan.status === 'locked' && !mine && !pending,
     pending,
     // May this user change a chapter (or add one) belonging to this term?
     canEditTerm: (termId) => canEdit || (termId != null && termIds.includes(termId)),

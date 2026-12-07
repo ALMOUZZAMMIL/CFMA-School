@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<div class="page-head"><h1><%= t('teachers.title') %></h1>
+  <div class="no-print"><a class="btn" href="/admin/teachers/sections"><%= t('teachers.bySection') %></a> <a class="btn btn-primary" href="#add-teacher"><%= t('teachers.add') %></a></div></div>
+<p class="help"><%= t('teachers.help') %></p>
+<form method="get" class="filters no-print">
+  <label><%= t('common.search') %><input name="q" value="<%= q %>" placeholder="<%= t('teachers.searchHint') %>"></label><button class="btn"><%= t('common.show') %></button>
+</form>
+<% if (!rows.length) { %><div class="empty"><p><%= t('teachers.none') %></p></div><% } else { %>
+<p class="small muted"><%= t('teachers.count', { n: rows.length }) %><% if (term) { %> · <%= t('teachers.hoursFor', { term: term.name }) %><% } %></p>
+<div class="table-wrap"><table>
+  <thead><tr><th><%= t('fields.full_name') %></th><th><%= t('fields.phone') %></th><th class="num"><%= t('scanner.pin') %></th><th><%= t('teachers.fingerprint') %></th><th class="num"><%= t('teachers.classes') %></th><th class="num"><%= t('teachers.hoursWeek') %></th></tr></thead>
+  <tbody><% rows.forEach(function (x) { var fp = x.fingerprint; %>
+    <tr><td><a href="/admin/teachers/<%= x.id %>"><%= x.full_name %></a><% if (x.position) { %> <span class="small muted">· <%= t('positions.p.' + x.position) %></span><% } %><% if (x.office_staff) { %> <span class="badge badge-none"><%= t('scanner.officeColumn') %></span><% } %></td>
+      <td class="small"><%= x.phone || '—' %></td>
+      <td class="num"><%= x.scanner_pin || '—' %></td>
+      <td><%- include('../partials/fingerprint-state', { fp: fp, pin: x.scanner_pin }) %></td>
+      <td class="num"><%= x.classes %></td>
+      <td class="num"><%= x.minutes ? fmt.number(Math.round(x.minutes / 6) / 10) : '—' %></td></tr>
+  <% }) %></tbody>
+</table></div>
+<% } %>
+<section class="card no-print" id="add-teacher">
+  <h2><%= t('teachers.add') %></h2>
+  <p class="help"><%= t('teachers.addHelp') %></p>
+  <%- include('../partials/errors', { errors }) %>
+  <form method="post" action="/admin/teachers" class="form" data-once>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-3">
+      <div><label for="full_name"><%= t('fields.full_name') %></label><input id="full_name" name="full_name" value="<%= values.full_name || '' %>" required maxlength="120"></div>
+      <div><label for="phone"><%= t('fields.phone') %> <span class="help-inline">(<%= t('common.optional') %>)</span></label><input id="phone" name="phone" type="tel" value="<%= values.phone || '' %>" placeholder="+237 6XX XX XX XX"></div>
+      <div><label for="pin"><%= t('scanner.pin') %></label><input id="pin" name="pin" value="<%= values.pin || '' %>" inputmode="numeric" pattern="[0-9]{1,9}" class="w-code"><p class="help"><%= t('teachers.pinHelp') %></p></div>
+    </div>
+    <label class="check"><input type="checkbox" name="office" value="1" <%= values.office ? 'checked' : '' %>> <%= t('teachers.officeToo') %></label>
+    <button class="btn btn-primary"><%= t('teachers.addButton') %></button>
+  </form>
+</section>
+<%- include('../partials/foot') %>

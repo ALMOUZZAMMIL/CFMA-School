@@ -15,6 +15,7 @@ r.use(require('./structure'));
 r.use(require('./users'));
 r.use(require('./students'));
 r.use(require('./timetable'));
+r.use(require('./teachers'));
 r.use(require('./requests'));
 r.use(require('./settings'));
 r.use(require('./scanner'));

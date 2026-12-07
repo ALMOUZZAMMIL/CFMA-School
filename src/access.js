@@ -3,6 +3,7 @@
 // assignment goes through these checks, so changing an id in a URL never exposes data.
 const db = require('./db');
 const positions = require('./positions');
+const teacherAccess = require('./teacher-access');
 
 const STAFF = ['admin', 'teacher'];
 
@@ -15,11 +16,18 @@ function assignment(id) {
 
 // Can this user record sessions / progress for this teaching assignment (need 'full'), or look
 // at it (need 'view')? The teacher of the assignment, or a position holder for teaching hours
-// (limited to their section's classes where the position has a section).
+// (limited to their section's classes where the position has a section). A teacher may change
+// their own records only while the administration allows it (Settings, src/teacher-access.js).
 function canManageAssignment(user, a, need = 'full') {
   if (!a || !user) return false;
-  if (user.role === 'teacher' && a.teacher_id === user.id) return true;
-  return positions.can(user, 'teaching', need) && positions.sectionAllows(user, a.section_id);
+  if (positions.can(user, 'teaching', need) && positions.sectionAllows(user, a.section_id)) return true;
+  return user.role === 'teacher' && a.teacher_id === user.id && (need === 'view' || teacherAccess.teacherWrites());
+}
+
+// A teacher's own assignment that they may look at but not change, because the administration
+// has paused teacher changes (Settings).
+function teacherReadOnly(user, a) {
+  return !!a && !!user && user.role === 'teacher' && a.teacher_id === user.id && !canManageAssignment(user, a, 'full');
 }
 
 const classSection = (classId) => (db.get().prepare('SELECT section_id FROM classes WHERE id = ?').get(classId) || {}).section_id;
@@ -77,4 +85,4 @@ function teacherAssignments(teacherId, yearId) {
     WHERE ta.teacher_id = ? AND c.year_id = ? ORDER BY c.name, s.name_en`).all(teacherId, yearId);
 }
 
-module.exports = { STAFF, assignment, canManageAssignment, canTakeAttendance, visibleStudentIds, canViewStudent, studentClass, teacherAssignments };
+module.exports = { STAFF, assignment, canManageAssignment, teacherReadOnly, canTakeAttendance, visibleStudentIds, canViewStudent, studentClass, teacherAssignments };

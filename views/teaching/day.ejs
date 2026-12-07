@@ -27,7 +27,7 @@
     <div class="task-actions">
       <% if (s.session_id) { %><a class="btn" href="/sessions/<%= s.session_id %>"><%= t('common.view') %></a>
       <% } else if (scannerLocked) { %><a class="btn" href="/my-scans?date=<%= date %>"><%= t('scanner.myTitle') %></a>
-      <% } else if (date <= today && !closure) { %><a class="btn btn-primary" href="/sessions/new?slot=<%= s.id %>&date=<%= date %>"><%= t('teaching.recordSession') %></a><% } %>
+      <% } else if (date <= today && !closure && (!teacherReadOnly || can('teaching', 'full'))) { %><a class="btn btn-primary" href="/sessions/new?slot=<%= s.id %>&date=<%= date %>"><%= t('teaching.recordSession') %></a><% } %>
     </div>
   </li>
   <% }) %>
