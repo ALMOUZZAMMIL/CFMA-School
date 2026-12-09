@@ -9,6 +9,7 @@
   <% if (kept) { %><div class="alert alert-ok" role="status"><span class="alert-icon" aria-hidden="true">✓</span> <%= t('teachers.importDone') %></div>
   <% } else { %><div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('teachers.importChecked') %></div><% } %>
   <% if (result.source) { %><p class="small muted"><%= result.source %></p><% } %>
+  <% if (result.firstTime) { %><div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('teachers.importFirstTime', { years: result.stats.years, plans: result.stats.plans }) %></div><% } %>
   <ul>
     <li><%= t('teachers.importNewTeachers', { n: result.stats.teachers }) %></li>
     <li><%= t('teachers.importNewSubjects', { n: result.stats.subjects }) %></li>

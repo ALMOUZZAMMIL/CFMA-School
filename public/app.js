@@ -1,6 +1,7 @@
 // Small progressive enhancements. Every page works without JavaScript.
 (function () {
   'use strict';
+  var DETAILS_OK = 'open' in document.createElement('details');
 
   // Confirm before important or destructive actions: <form data-confirm="...">, <button data-confirm="...">
   // Shown in the portal's own dialog where the browser supports <dialog>, otherwise the browser's confirm.
@@ -97,6 +98,15 @@
       if (e.target.closest('.sb-close, .sb-backdrop')) { e.preventDefault(); setMenu(false); return; }
     }
     document.querySelectorAll('details.dropdown[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    // Older browsers (Windows 10's first Edge) do not open and close <details> by themselves.
+    if (!DETAILS_OK) {
+      var sum = e.target.closest('details > summary');
+      if (sum) {
+        e.preventDefault();
+        var box = sum.parentNode;
+        if (box.hasAttribute('open')) box.removeAttribute('open'); else box.setAttribute('open', '');
+      }
+    }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -153,9 +163,15 @@
   }
 
   // Tell the user when they lose their connection.
+  // The portal usually runs on a computer of the school: without internet it still works. So
+  // "offline" is shown only when the portal itself does not answer, not when the internet is down.
   function net() {
     var el = document.getElementById('net-status');
-    if (el) el.hidden = navigator.onLine;
+    if (!el) return;
+    if (navigator.onLine || typeof fetch !== 'function') { el.hidden = true; return; }
+    fetch('/healthz', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { el.hidden = r.ok; })
+      .catch(function () { el.hidden = false; });
   }
   window.addEventListener('online', net);
   window.addEventListener('offline', net);

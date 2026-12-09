@@ -163,9 +163,28 @@ function readTimetable(text) {
   return { tt };
 }
 
+// The school's own data shipped with the app: calendar, general timetable, progression sheets.
+const SCHOOL_DATA = require('path').join(__dirname, '..', '..', '..', 'school-data');
+
+// Teacher names a file may carry ({ "T01": "Name" }), for the teachers it only lists by code.
+function namesOf(tt) {
+  const out = {};
+  if (tt.teacherNames && typeof tt.teacherNames === 'object') {
+    for (const [code, name] of Object.entries(tt.teacherNames)) if (typeof name === 'string' && name.trim()) out[code] = name.trim().slice(0, 120);
+  }
+  return out;
+}
+
 function runImport(tt, keep) {
   const d = db.get();
-  const data = { calendars: [], timetables: [tt], programmes: [], teacherNames: {} };
+  // A computer with no school year yet (a new install): the school's calendar, general timetable
+  // and progression sheets, shipped with the app, are loaded first, in the same step.
+  const firstTime = !d.prepare('SELECT 1 FROM academic_years WHERE is_current = 1').get();
+  const school = firstTime ? schoolImport.loadFolder(SCHOOL_DATA) : null;
+  if (firstTime && !school.calendars.length) return { failedKey: 'teachers.importNoYear' };
+  const data = firstTime
+    ? { calendars: school.calendars, timetables: [...school.timetables, tt], programmes: school.programmes, teacherNames: namesOf(tt) }
+    : { calendars: [], timetables: [tt], programmes: [], teacherNames: namesOf(tt) };
   const CHECK_ONLY = new Error('check only');
   let stats;
   try {
@@ -177,7 +196,7 @@ function runImport(tt, keep) {
   } catch (e) {
     if (e !== CHECK_ONLY) return { failed: String(e.message || e).slice(0, 300) };
   }
-  return { stats };
+  return { stats, firstTime };
 }
 
 const importView = (req, res, extra = {}, status = 200) => res.status(status).render('admin/teachers-import', {
@@ -192,7 +211,8 @@ r.post('/admin/teachers/import', (req, res) => {
   const { tt, error } = readTimetable(text);
   if (error) return importView(req, res, { text, errors: [{ key: error }] }, 400);
   const keep = req.body.action === 'import';
-  const { stats, failed } = runImport(tt, keep);
+  const { stats, failed, failedKey, firstTime } = runImport(tt, keep);
+  if (failedKey) return importView(req, res, { text, errors: [{ key: failedKey }] }, 400);
   if (failed) return importView(req, res, { text, failed }, 400);
   const teachers = tt.teachers.map((x) => ({ code: x.code, name: x.name || '', lessons: tt.entries.filter((e) => e.teacher === x.code).reduce((n, e) => n + (e.periods || []).length * (e.classes || []).length, 0) }));
   if (keep) {
@@ -200,7 +220,7 @@ r.post('/admin/teachers/import', (req, res) => {
     // New teachers have staff numbers only once given one; the scanner list is refreshed for all.
     sync.sendTeachers({ by: req.user.id });
   }
-  importView(req, res, { text: keep ? '' : text, result: { stats, teachers, source: String(tt.source || '') }, kept: keep });
+  importView(req, res, { text: keep ? '' : text, result: { stats, teachers, source: String(tt.source || ''), firstTime }, kept: keep });
 });
 
 /* ---------- Lessons without a teacher ---------- */
