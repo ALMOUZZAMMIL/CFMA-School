@@ -64,7 +64,11 @@ function skipImport(d, kind, key) {
 function importCalendar(d, cal, stats) {
   const y = cal.year;
   let year = d.prepare('SELECT * FROM academic_years WHERE name = ?').get(y.name);
-  if (year) d.prepare('UPDATE academic_years SET start_date = ?, end_date = ? WHERE id = ?').run(y.start_date, y.end_date, year.id);
+  if (year) {
+    d.prepare('UPDATE academic_years SET start_date = ?, end_date = ? WHERE id = ?').run(y.start_date, y.end_date, year.id);
+    // No school year marked as current: this one becomes it.
+    if (!d.prepare('SELECT 1 FROM academic_years WHERE is_current = 1').get()) d.prepare('UPDATE academic_years SET is_current = 1 WHERE id = ?').run(year.id);
+  }
   else {
     const hasCurrent = d.prepare('SELECT 1 FROM academic_years WHERE is_current = 1').get();
     const id = d.prepare('INSERT INTO academic_years (name, start_date, end_date, is_current) VALUES (?, ?, ?, ?)').run(y.name, y.start_date, y.end_date, hasCurrent ? 0 : 1).lastInsertRowid;

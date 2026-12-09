@@ -1561,7 +1561,9 @@
     "teachNothing": "Choisissez d’abord une matière et ses classes.",
     "teachInUse": "Cette classe et cette matière ont déjà des cours ou des relevés : retirez d’abord les cours.",
     "importRetired": "Remplacé : {slots} ancien(s) créneau(x) et {classes} ancienne(s) classe(s) retirés",
-    "importKept": "{slots} ancien(s) créneau(x) gardé(s) car des présences y sont déjà enregistrées"
+    "importKept": "{slots} ancien(s) créneau(x) gardé(s) car des présences y sont déjà enregistrées",
+    "importFirstTime": "Cet ordinateur n'avait pas encore d'année scolaire : l'année scolaire de l'école ({years}, calendrier et trimestres), son emploi du temps général et ses {plans} fiches de progression ont été chargés d'abord, avec ce fichier.",
+    "importNoYear": "Rien n'a été importé : cet ordinateur n'a pas encore d'année scolaire et le calendrier de l'école manque dans l'application. Ajoutez d'abord l'année scolaire dans Structure."
   },
   "vacant": {
     "title": "Cours sans enseignant",

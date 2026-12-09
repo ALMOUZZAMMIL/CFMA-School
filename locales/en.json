@@ -1561,7 +1561,9 @@
     "teachNothing": "Choose a subject and its classes first.",
     "teachInUse": "This class and subject already have lessons or records: remove the lessons first.",
     "importRetired": "Replaced: {slots} old lesson slot(s) and {classes} old class(es) removed",
-    "importKept": "{slots} old lesson slot(s) kept because attendance is already recorded on them"
+    "importKept": "{slots} old lesson slot(s) kept because attendance is already recorded on them",
+    "importFirstTime": "This computer had no school year yet: the school's {years} school year (calendar and terms), its general timetable and its {plans} progression sheets were loaded first, together with this file.",
+    "importNoYear": "Nothing was imported: this computer has no school year yet and the school's calendar is missing from the app. Add the school year in Structure first."
   },
   "vacant": {
     "title": "Lessons without a teacher",
