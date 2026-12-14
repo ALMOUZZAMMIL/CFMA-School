@@ -53,6 +53,41 @@ r.post('/admin/students', (req, res) => {
   res.render('admin/student-created', { title: req.t('admin.students'), created });
 });
 
+/* ---------- Load a class list (paste from Excel, or a .csv/.txt file) ---------- */
+const studentList = require('../../student-list');
+
+const importView = (req, res, extra = {}, status = 200) => {
+  const year = res.locals.year;
+  const classes = db.get().prepare('SELECT id, name FROM classes WHERE year_id = ? ORDER BY name').all(year.id);
+  res.status(status).render('admin/students-import', {
+    title: req.t('students.importTitle'), classes, classId: null, text: '', lines: null, counts: null, done: null, errors: [], ...extra,
+  });
+};
+
+r.get('/admin/students/import', (req, res) => {
+  if (!res.locals.year) return back(res, '/admin/structure', 'info', 'admin.createYearFirst');
+  importView(req, res, { classId: int(req.query.class) });
+});
+
+r.post('/admin/students/import', (req, res) => {
+  const year = res.locals.year;
+  if (!year) return back(res, '/admin/structure', 'info', 'admin.createYearFirst');
+  const classId = int(req.body.class_id);
+  const text = String(req.body.list || '').slice(0, 200000);
+  const cls = classId && db.get().prepare('SELECT id, name FROM classes WHERE id = ? AND year_id = ?').get(classId, year.id);
+  if (!cls) return importView(req, res, { text, errors: [{ field: 'class_id', key: 'students.importNoClass' }] }, 400);
+  const rows = studentList.parse(text);
+  if (!rows.length) return importView(req, res, { classId, text, errors: [{ key: 'students.importEmpty' }] }, 400);
+  if (rows.length > studentList.MAX_LINES) return importView(req, res, { classId, text, errors: [{ key: 'students.importTooMany' }] }, 400);
+  const lines = studentList.plan(db.get(), { classId, yearId: year.id, rows });
+  const counts = {};
+  lines.forEach((l) => { counts[l.status] = (counts[l.status] || 0) + 1; });
+  if (req.body.action !== 'import') return importView(req, res, { classId, text, lines, counts });
+  const done = studentList.apply(db.get(), { classId, year, lines });
+  db.audit({ entity: 'student', action: 'import_list', userId: req.user.id, after: { class_id: classId, ...done } });
+  importView(req, res, { classId, lines, counts, done, cls });
+});
+
 r.get('/admin/students/:id', (req, res) => {
   const year = res.locals.year;
   const st = db.get().prepare('SELECT st.*, u.username FROM students st LEFT JOIN users u ON u.id = st.user_id WHERE st.id = ?').get(int(req.params.id));

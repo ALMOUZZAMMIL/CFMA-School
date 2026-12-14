@@ -1,5 +1,6 @@
 <%- include('../partials/head') %>
-<h1><%= t('admin.students') %></h1>
+<div class="page-head"><h1><%= t('admin.students') %></h1>
+  <div class="no-print"><a class="btn btn-primary" href="/admin/students/import<%= classId ? '?class=' + classId : '' %>"><%= t('students.importButton') %></a> <a class="btn" href="#add-student"><%= t('admin.addStudent') %></a></div></div>
 <div class="alert alert-info" role="note"><span class="alert-icon" aria-hidden="true">i</span> <%= t('admin.privacyNote') %></div>
 <form method="get" class="filters">
   <label><%= t('common.class') %><select name="class"><option value=""><%= t('common.all') %></option><% classes.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === classId ? 'selected' : '' %>><%= c.name %></option><% }) %></select></label>

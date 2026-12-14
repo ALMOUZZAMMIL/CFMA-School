@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<p class="no-print"><a href="/admin/students">← <%= t('admin.students') %></a></p>
+<div class="page-head"><h1><%= t('students.importTitle') %></h1></div>
+<p class="help"><%= t('students.importHelp') %></p>
+<%- include('../partials/errors', { errors }) %>
+<% if (lines) { %>
+<section class="card">
+  <% if (done) { %><div class="alert alert-ok" role="status"><span class="alert-icon" aria-hidden="true">✓</span> <%= t('students.importDone', { added: done.added, enrolled: done.enrolled, cls: cls.name }) %></div>
+  <% } else { %><div class="alert alert-info" role="status"><span class="alert-icon" aria-hidden="true">i</span> <%= t('students.importChecked') %></div><% } %>
+  <ul>
+    <% ['add', 'enrol', 'already', 'otherClass', 'twice', 'noName'].forEach(function (k) { if (counts[k]) { %><li><span class="badge badge-<%= k %>"><%= t('students.st_' + k) %></span> <%= counts[k] %></li><% } }) %>
+  </ul>
+  <div class="table-wrap"><table class="compact">
+    <thead><tr><th class="num"><%= t('students.importLine') %></th><th><%= t('students.number') %></th><th><%= t('students.name') %></th><th><%= t('fields.status') %></th></tr></thead>
+    <tbody><% lines.forEach(function (l) { %><tr>
+      <td class="num"><%= l.line %></td>
+      <td><%= l.number || (l.status === 'add' ? t('students.importAutoNumber') : '—') %></td>
+      <td><% if (l.student) { %><a href="/admin/students/<%= l.student.id %>"><%= l.name %></a><% } else { %><%= l.name || '—' %><% } %></td>
+      <td><span class="badge badge-<%= l.status %>"><%= t('students.st_' + l.status) %></span><% if (l.other) { %> <%= l.other %><% } %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <% if (done) { %><p><a class="btn btn-primary" href="/admin/students?class=<%= classId %>"><%= t('students.importSeeClass', { cls: cls.name }) %></a> <a class="btn" href="/admin/students/import"><%= t('students.importAnother') %></a></p><% } %>
+</section>
+<% } %>
+<% if (!done) { %>
+<section class="card no-print">
+  <form method="post" action="/admin/students/import" class="form" data-once>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label for="class_id"><%= t('fields.class_id') %></label>
+    <select id="class_id" name="class_id" required><option value=""><%= t('common.choose') %></option><% classes.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === classId ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
+    <label for="sl-file"><%= t('students.importChoose') %></label>
+    <input id="sl-file" type="file" accept=".csv,.txt,text/csv,text/plain" data-fill="sl-text">
+    <label for="sl-text"><%= t('students.importPaste') %></label>
+    <textarea id="sl-text" name="list" rows="12" spellcheck="false" placeholder="<%= t('students.importExample') %>"><%= text %></textarea>
+    <p class="help"><%= t('students.importFormat') %></p>
+    <div class="actions"><button class="btn" name="action" value="check"><%= t('students.importCheck') %></button> <button class="btn btn-primary" name="action" value="import"><%= t('students.importGo') %></button></div>
+  </form>
+</section>
+<% } %>
+<%- include('../partials/foot') %>
