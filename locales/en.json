@@ -783,8 +783,8 @@
     "marksLater": "Marks and report cards will be added in a later phase.",
     "importTitle": "Import a class list of students",
     "importButton": "Import a class list",
-    "importHelp": "Choose the class, then paste the list copied from Excel (or choose a .csv file). Press \"Check\" first to see what will be added, then \"Import\". Loading the same list again adds nothing twice.",
-    "importChoose": "Choose a file (.csv or .txt)",
+    "importHelp": "Choose the class, then choose the Excel file of the list (or paste the list copied from Excel or from a PDF). Press \"Check\" first to see what will be added, then \"Import\". Loading the same list again adds nothing twice.",
+    "importChoose": "Choose a file (Excel .xlsx or .xls, .csv, .txt)",
     "importPaste": "Or paste the list (one student per line)",
     "importExample": "Student number\tFull name\n26A001\tNGONO Marie Claire\n26A002\tABOUBAKAR Ibrahim",
     "importFormat": "One line per student. With the name only, a student number is given automatically. If the list has a title row (Matricule, Name, Surname, First name…), the columns are recognised; other columns (No., sex, date of birth…) are ignored.",
@@ -804,7 +804,9 @@
     "st_already": "Already in the class",
     "st_otherClass": "Already enrolled in another class:",
     "st_twice": "Twice in the list",
-    "st_noName": "Name missing"
+    "st_noName": "Name missing",
+    "importReading": "Reading the file…",
+    "importReadDone": "File read: check the list below, then press \"Check\"."
   },
   "timetable": {
     "empty": "No timetable to show. Choose a term, class or teacher.",
@@ -1636,5 +1638,12 @@
     "noScans": "No scan this month.",
     "arrival": "Arrival",
     "departure": "Departure"
+  },
+  "sheet": {
+    "empty": "The file is empty.",
+    "tooBig": "The file is too large (5 MB at most).",
+    "pdf": "A PDF file cannot be read directly. Open the PDF, select the list, copy it and paste it in the box below. If the PDF is a photo or a scan, the list is needed in Excel.",
+    "unsupported": "This kind of file is not supported. Choose an Excel file (.xlsx or .xls), .csv or .txt.",
+    "bad": "This file could not be read. Open it in Excel, save it as .xlsx and try again, or copy and paste the list."
   }
 }

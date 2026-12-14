@@ -783,8 +783,8 @@
     "marksLater": "Les notes et les bulletins seront ajoutés dans une phase ultérieure.",
     "importTitle": "Importer une liste d'élèves par classe",
     "importButton": "Importer une liste par classe",
-    "importHelp": "Choisissez la classe, puis collez la liste copiée depuis Excel (ou choisissez un fichier .csv). Appuyez d'abord sur « Vérifier » pour voir ce qui sera ajouté, puis sur « Importer ». Recharger la même liste n'ajoute rien en double.",
-    "importChoose": "Choisir un fichier (.csv ou .txt)",
+    "importHelp": "Choisissez la classe, puis choisissez le fichier Excel de la liste (ou collez la liste copiée depuis Excel ou depuis un PDF). Appuyez d'abord sur « Vérifier » pour voir ce qui sera ajouté, puis sur « Importer ». Recharger la même liste n'ajoute rien en double.",
+    "importChoose": "Choisir un fichier (Excel .xlsx ou .xls, .csv, .txt)",
     "importPaste": "Ou coller la liste (un élève par ligne)",
     "importExample": "Matricule\tNoms et prénoms\n26A001\tNGONO Marie Claire\n26A002\tABOUBAKAR Ibrahim",
     "importFormat": "Une ligne par élève. Avec seulement le nom, un matricule est donné automatiquement. Si la liste a une ligne de titres (Matricule, Noms et prénoms, Nom, Prénom…), les colonnes sont reconnues ; les autres colonnes (N°, sexe, date de naissance…) sont ignorées.",
@@ -804,7 +804,9 @@
     "st_already": "Déjà dans la classe",
     "st_otherClass": "Déjà inscrit dans une autre classe :",
     "st_twice": "En double dans la liste",
-    "st_noName": "Nom manquant"
+    "st_noName": "Nom manquant",
+    "importReading": "Lecture du fichier…",
+    "importReadDone": "Fichier lu : vérifiez la liste ci-dessous, puis appuyez sur « Vérifier »."
   },
   "timetable": {
     "empty": "Aucun emploi du temps à afficher. Choisissez un trimestre, une classe ou un enseignant.",
@@ -1636,5 +1638,12 @@
     "noScans": "Aucun pointage ce mois.",
     "arrival": "Arrivée",
     "departure": "Départ"
+  },
+  "sheet": {
+    "empty": "Le fichier est vide.",
+    "tooBig": "Le fichier est trop gros (5 Mo au maximum).",
+    "pdf": "Un fichier PDF ne peut pas être lu directement. Ouvrez le PDF, sélectionnez la liste, copiez-la et collez-la dans la case ci-dessous. Si le PDF est une photo ou un scan, il faut la liste en Excel.",
+    "unsupported": "Ce type de fichier n'est pas pris en charge. Choisissez un fichier Excel (.xlsx ou .xls), .csv ou .txt.",
+    "bad": "Ce fichier n'a pas pu être lu. Ouvrez-le dans Excel, enregistrez-le en .xlsx et réessayez, ou copiez-collez la liste."
   }
 }

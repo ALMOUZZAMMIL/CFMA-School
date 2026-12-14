@@ -58,3 +58,36 @@ test('a class must be chosen', async () => {
   const r = await admin.post('/admin/students/import', { class_id: '', list: 'X Y', action: 'check' });
   assert.strictEqual(r.status, 400);
 });
+
+test('an Excel file (.xlsx or .xls) is read into the list box', async () => {
+  const path = require('path');
+  const page = await admin.get('/admin/students/import');
+  assert.match(page.text, /data-read-url="\/admin\/students\/import\/read"/);
+  const send = (file, name, token = admin.csrf) => fetch(`${ctx.base}/admin/students/import/read`, {
+    method: 'POST', body: file,
+    headers: { cookie: admin.header(), 'content-type': 'application/octet-stream', 'x-csrf-token': token, 'x-file-name': encodeURIComponent(name) },
+  });
+  for (const name of ['class-list.xlsx', 'class-list.xls']) {
+    const r = await send(fs.readFileSync(path.join(__dirname, 'fixtures', name)), name);
+    assert.strictEqual(r.status, 200, name);
+    const { text } = await r.json();
+    assert.match(text, /^N°\tMatricule\tNoms et prénoms\tSexe\tDate de naissance$/m, name);
+    assert.match(text, /^1\t26A001\tNGONO Marie-Claire\tF\t12\/03\/2014$/m, name);
+    const rows = studentList.parse(text);
+    assert.deepStrictEqual(rows.map((x) => [x.number, x.name]), [['26A001', 'NGONO Marie-Claire'], ['', 'ABOUBAKAR Ibrahim'], ['26003', 'ÉSSOMBA Paul & Fils']], name);
+  }
+  // A French Excel .csv (Windows encoding) keeps its accents.
+  const csv = await send(Buffer.from('Noms et prénoms;Sexe\nÉLÈVE Zoé;F\n', 'latin1'), 'liste.csv');
+  assert.match((await csv.json()).text, /ÉLÈVE Zoé/);
+  const pdf = await send(Buffer.from('%PDF-1.4 ...'), 'liste.pdf');
+  assert.strictEqual(pdf.status, 400);
+  assert.match((await pdf.json()).error, /PDF/);
+  const bad = await send(Buffer.from('PK\u0003\u0004broken'), 'x.xlsx');
+  assert.strictEqual(bad.status, 400);
+  assert.strictEqual((await send(Buffer.from('a'), 'a.csv', 'wrong')).status, 403, 'needs the page token');
+});
+
+test('lines copied from a PDF (no separators) are understood', () => {
+  const rows = studentList.parse('COLLEGE X\nN° Matricule Noms et prénoms Sexe\n1 26A001 NGONO Marie Claire F 12/03/2014\n2. ABOUBAKAR Ibrahim M');
+  assert.deepStrictEqual(rows.map((r) => [r.number, r.name]), [['26A001', 'NGONO Marie Claire'], ['', 'ABOUBAKAR Ibrahim']]);
+});

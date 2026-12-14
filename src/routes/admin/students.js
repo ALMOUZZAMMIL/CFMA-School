@@ -69,6 +69,18 @@ r.get('/admin/students/import', (req, res) => {
   importView(req, res, { classId: int(req.query.class) });
 });
 
+// A chosen file (.xlsx, .xls, .csv, .txt) is sent here by the page and comes back as plain
+// text in the list box, so it can be checked like a pasted list.
+const sheetRead = require('../../sheet-read');
+r.post('/admin/students/import/read', express.raw({ type: () => true, limit: sheetRead.MAX_BYTES + 1024 }), (req, res) => {
+  const name = decodeURIComponent(String(req.get('x-file-name') || '')).slice(0, 200);
+  try {
+    res.json({ text: sheetRead.read(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), name) });
+  } catch (e) {
+    res.status(400).json({ error: req.t(e instanceof sheetRead.SheetError ? e.message : 'sheet.bad') });
+  }
+});
+
 r.post('/admin/students/import', (req, res) => {
   const year = res.locals.year;
   if (!year) return back(res, '/admin/structure', 'info', 'admin.createYearFirst');
