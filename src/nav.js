@@ -66,6 +66,7 @@ const TABS = {
 const QUICK_ADD = {
   admin: [
     { href: '/admin/students#add-student', key: 'admin.addStudent', icon: 'users', area: 'students' },
+    { href: '/admin/students/import', key: 'students.importButton', icon: 'users', area: 'students' },
     { href: '/admin/teachers#add-teacher', key: 'teachers.add', icon: 'user', area: 'timetable' },
     { href: '/admin/staff#add-staff', key: 'staff.add', icon: 'user', area: 'accounts' },
     { href: '/admin/users#add-user', key: 'admin.addUser', icon: 'user', area: 'accounts' },

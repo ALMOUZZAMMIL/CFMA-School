@@ -1066,3 +1066,8 @@ table.compact th, table.compact td { padding: .3rem .4rem; font-size: .85rem; wh
 .teach-row .label { display: block; font-weight: 600; font-size: .875rem; color: var(--text-2); margin-bottom: .3rem; }
 .form .teach-class { display: inline-flex; margin: .15rem 0; font-weight: 400; }
 .teach-row .label { margin-top: .8rem; }
+
+/* Class list import (Élèves > Importer une liste) */
+.badge-add, .badge-enrol { background: var(--ok-soft); color: var(--ok); }
+.badge-already { background: #eef0f4; color: var(--text-2); }
+.badge-otherClass, .badge-twice, .badge-noName { background: var(--warn-soft); color: var(--warn); }
