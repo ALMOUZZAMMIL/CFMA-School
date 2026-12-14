@@ -29,7 +29,8 @@
     <label for="class_id"><%= t('fields.class_id') %></label>
     <select id="class_id" name="class_id" required><option value=""><%= t('common.choose') %></option><% classes.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === classId ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
     <label for="sl-file"><%= t('students.importChoose') %></label>
-    <input id="sl-file" type="file" accept=".csv,.txt,text/csv,text/plain" data-fill="sl-text">
+    <input id="sl-file" type="file" accept=".xlsx,.xls,.csv,.txt" data-read-url="/admin/students/import/read" data-read-into="sl-text" data-reading="<%= t('students.importReading') %>" data-read-done="<%= t('students.importReadDone') %>" data-read-failed="<%= t('sheet.bad') %>" data-read-big="<%= t('sheet.tooBig') %>">
+    <p class="help" id="sl-file-status" aria-live="polite"></p>
     <label for="sl-text"><%= t('students.importPaste') %></label>
     <textarea id="sl-text" name="list" rows="12" spellcheck="false" placeholder="<%= t('students.importExample') %>"><%= text %></textarea>
     <p class="help"><%= t('students.importFormat') %></p>

@@ -34,21 +34,40 @@ function headerColumns(cells) {
   return { number, name, given };
 }
 
-const looksLikeNumber = (s) => /\d/.test(s) && /^[A-Za-z0-9/._-]{2,30}$/.test(s) && !/^\d{1,3}$/.test(s);
+const isDate = (s) => /^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}$/.test(s);
+const looksLikeNumber = (s) => /\d/.test(s) && /^[A-Za-z0-9/._-]{2,30}$/.test(s) && !/^\d{1,3}$/.test(s) && !isDate(s);
+
+// A line with no separators, such as text copied from a PDF: "12  26A001  NGONO Marie  F  12/03/2014".
+// Leading row number, a student number (a word with digits), dates and a final M/F are taken out.
+function oneCell(text) {
+  const words = text.split(' ');
+  let number = '';
+  if (/^\d{1,3}[.)]?$/.test(words[0]) && words.length > 1) words.shift();
+  const k = words.findIndex(looksLikeNumber);
+  if (k >= 0 && (k === 0 || k === words.length - 1)) number = words.splice(k, 1)[0];
+  const kept = words.filter((w) => !isDate(w));
+  while (kept.length > 1 && /^(m|f|masculin|feminin|féminin)$/i.test(kept[kept.length - 1])) kept.pop();
+  return { number, name: kept.join(' ') };
+}
 
 function parse(text) {
-  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/);
-  const rows = [];
+  const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)
+    .map((raw, i) => ({ line: i + 1, cells: splitLine(raw).map(clean) })).filter((l) => l.cells.some(Boolean));
+  // A title row (Matricule, Noms et prénoms...) may come after a few heading lines (school name,
+  // class...): those lines are left out.
   let cols = null;
-  let first = true;
-  lines.forEach((raw, i) => {
-    if (!raw.trim()) return;
-    const cells = splitLine(raw).map(clean);
-    if (first) {
-      first = false;
-      const h = headerColumns(cells);
-      if (h) { cols = h; return; }
+  let from = 0;
+  for (let i = 0; i < Math.min(lines.length, 12); i++) {
+    const filled = lines[i].cells.filter(Boolean);
+    if (filled.length === 1) {
+      if (/matricule|noms? et prenoms?|nom.{0,3}prenom/.test(norm(filled[0]))) { from = i + 1; break; }
+      continue;
     }
+    const h = headerColumns(lines[i].cells);
+    if (h) { cols = h; from = i + 1; break; }
+  }
+  const rows = [];
+  for (const { line, cells } of lines.slice(from)) {
     let number = '';
     let name = '';
     if (cols) {
@@ -60,10 +79,10 @@ function parse(text) {
       if (num) number = num;
       // The name is the cell with the most letters (skips row numbers, dates, sex...).
       name = filled.filter((c) => c !== num).sort((a, b) => (b.match(/\p{L}/gu) || []).length - (a.match(/\p{L}/gu) || []).length)[0] || '';
-      if (filled.length === 1) { number = ''; name = filled[0]; }
+      if (filled.length === 1) ({ number, name } = oneCell(filled[0]));
     }
-    rows.push({ line: i + 1, number: number.slice(0, 30), name: name.slice(0, 120) });
-  });
+    rows.push({ line, number: number.slice(0, 30), name: name.slice(0, 120) });
+  }
   return rows;
 }
 

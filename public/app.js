@@ -245,6 +245,37 @@
     });
   });
 
+  // Spreadsheet file (.xlsx, .xls, .csv): sent to the server, which reads it and gives back the
+  // list as text in the box below, to be checked before importing.
+  Array.prototype.forEach.call(document.querySelectorAll('input[type=file][data-read-url]'), function (input) {
+    var target = document.getElementById(input.getAttribute('data-read-into'));
+    var status = document.getElementById(input.id + '-status');
+    var form = input.form;
+    var csrf = form && form.querySelector('input[name=_csrf]');
+    if (!target || !csrf || typeof FileReader !== 'function' || typeof window.fetch !== 'function') return;
+    var say = function (msg) { if (status) status.textContent = msg; };
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      say(input.getAttribute('data-reading'));
+      var reader = new FileReader();
+      reader.onload = function () {
+        window.fetch(input.getAttribute('data-read-url'), {
+          method: 'POST', credentials: 'same-origin', body: reader.result,
+          headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrf.value, 'X-File-Name': encodeURIComponent(f.name) },
+        }).then(function (r) {
+          if (r.status === 413) throw new Error(input.getAttribute('data-read-big'));
+          return r.json().then(function (j) { if (!r.ok || typeof j.text !== 'string') throw new Error(j.error || input.getAttribute('data-read-failed')); return j.text; });
+        }).then(function (text) {
+          target.value = text;
+          say(input.getAttribute('data-read-done'));
+        }).catch(function (e) { say(e && e.message ? e.message : input.getAttribute('data-read-failed')); });
+      };
+      reader.onerror = function () { say(input.getAttribute('data-read-failed')); };
+      reader.readAsArrayBuffer(f);
+    });
+  });
+
   // Lessons without a teacher: "same teacher for every line shown" sets every line's choice.
   Array.prototype.forEach.call(document.querySelectorAll('select[data-fill-selects]'), function (all) {
     var cls = all.getAttribute('data-fill-selects');
