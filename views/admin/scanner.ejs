@@ -67,7 +67,8 @@
   </form>
   <% if (unknownPins.length) { %>
   <div class="alert alert-pending" role="note"><span class="alert-icon" aria-hidden="true">!</span> <%= t('scanner.unknownPins') %>
-    <% unknownPins.forEach(function (u) { %><code><%= u.pin %></code> (<%= u.n %>) <% }) %></div>
+    <% unknownPins.forEach(function (u) { %><code><%= u.pin %></code> (<%= u.n %>) <% }) %>
+    <a href="/admin/scanner/people"><%= t('scannerPeople.fix') %></a></div>
   <% } %>
 </section>
 

@@ -1645,5 +1645,29 @@
     "pdf": "A PDF file cannot be read directly. Open the PDF, select the list, copy it and paste it in the box below. If the PDF is a photo or a scan, the list is needed in Excel.",
     "unsupported": "This kind of file is not supported. Choose an Excel file (.xlsx or .xls), .csv or .txt.",
     "bad": "This file could not be read. Open it in Excel, save it as .xlsx and try again, or copy and paste the list."
+  },
+  "scannerPeople": {
+    "tab": "People on the scanner",
+    "title": "People registered on the scanner",
+    "help": "This page shows the numbers registered on the scanner and those who have scanned. For each number not yet linked to someone in the portal, choose the teacher or staff member, or create the teacher. Their scans already made count straight away. Nothing is changed on the scanner.",
+    "ask": "Ask the scanner for its list",
+    "askHelp": "The scanner sends the list of its people (number and name) within a minute. Then reload this page.",
+    "noDevice": "No approved scanner is connected to the portal. Numbers that have scanned still show below.",
+    "asked": "Request sent: the scanner will send its list within a minute. Reload the page.",
+    "notLinked": "Not yet linked to the portal ({n})",
+    "showAll": "Show all ({n})",
+    "onlyNotLinked": "Only those to link",
+    "allLinked": "Every number on the scanner is linked to someone in the portal.",
+    "none": "No numbers yet. Press \"Ask the scanner for its list\".",
+    "nameOnScanner": "Name on the scanner",
+    "scans": "Scans waiting",
+    "inPortal": "In the portal",
+    "linkTo": "Choose the person…",
+    "link": "Link",
+    "create": "Create the teacher",
+    "linked": "Number linked: this person's scans now count.",
+    "created": "Teacher created with their scanner number. Add their lessons below.",
+    "choosePerson": "Choose the person.",
+    "fix": "Link them to someone"
   }
 }

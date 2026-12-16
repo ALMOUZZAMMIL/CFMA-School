@@ -1,0 +1,48 @@
+<%- include('../partials/head') %>
+<div class="page-head"><h1><%= t('scannerPeople.title') %></h1></div>
+<%- include('../partials/scanner-tabs') %>
+<p class="help"><%= t('scannerPeople.help') %></p>
+<%
+  var notLinked = rows.filter(function (p) { return !p.user; });
+  var shown = showAll ? rows : notLinked;
+%>
+<section class="card no-print">
+  <form method="post" action="/admin/scanner/people/ask" class="row-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-primary" <%= hasActiveDevice ? '' : 'disabled' %>><%= t('scannerPeople.ask') %></button>
+  </form>
+  <p class="help"><%= hasActiveDevice ? t('scannerPeople.askHelp') : t('scannerPeople.noDevice') %></p>
+</section>
+<section class="card">
+  <div class="page-head"><h2><%= t('scannerPeople.notLinked', { n: notLinked.length }) %></h2>
+    <div class="no-print"><a class="btn btn-small" href="/admin/scanner/people<%= showAll ? '' : '?all=1' %>"><%= showAll ? t('scannerPeople.onlyNotLinked') : t('scannerPeople.showAll', { n: rows.length }) %></a></div></div>
+  <% if (!shown.length) { %><div class="empty"><p><%= rows.length ? t('scannerPeople.allLinked') : t('scannerPeople.none') %></p></div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th><%= t('scanner.pin') %></th><th><%= t('scannerPeople.nameOnScanner') %></th><th class="num"><%= t('scannerPeople.scans') %></th><th><%= t('scannerPeople.inPortal') %></th></tr></thead>
+    <tbody><% shown.forEach(function (p) { %>
+      <tr>
+        <td><code><%= p.pin %></code></td>
+        <td><%= p.names.join(' / ') || '—' %></td>
+        <td class="num"><%= p.scans || '' %><% if (p.lastScan) { %><div class="small muted"><%= p.lastScan.slice(0, 16) %></div><% } %></td>
+        <td>
+          <% if (p.user) { %><a href="/admin/<%= p.user.role === 'teacher' ? 'teachers' : 'staff' %>/<%= p.user.id %>"><%= p.user.full_name %></a>
+          <% } else { %>
+          <form method="post" action="/admin/scanner/people/link" class="row-form no-print">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pin" value="<%= p.pin %>">
+            <select name="user_id" required aria-label="<%= t('scannerPeople.linkTo') %>"><option value=""><%= t('scannerPeople.linkTo') %></option>
+              <% staff.forEach(function (u) { %><option value="<%= u.id %>"><%= u.full_name %><%= u.scanner_pin ? ' (' + t('scanner.pin') + ' ' + u.scanner_pin + ')' : '' %></option><% }) %></select>
+            <button class="btn btn-small"><%= t('scannerPeople.link') %></button>
+          </form>
+          <form method="post" action="/admin/scanner/people/create" class="row-form no-print">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pin" value="<%= p.pin %>">
+            <input name="full_name" value="<%= p.names[0] || '' %>" required minlength="3" maxlength="120" aria-label="<%= t('fields.full_name') %>" placeholder="<%= t('fields.full_name') %>">
+            <button class="btn btn-small"><%= t('scannerPeople.create') %></button>
+          </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../partials/foot') %>

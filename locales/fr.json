@@ -1645,5 +1645,29 @@
     "pdf": "Un fichier PDF ne peut pas être lu directement. Ouvrez le PDF, sélectionnez la liste, copiez-la et collez-la dans la case ci-dessous. Si le PDF est une photo ou un scan, il faut la liste en Excel.",
     "unsupported": "Ce type de fichier n'est pas pris en charge. Choisissez un fichier Excel (.xlsx ou .xls), .csv ou .txt.",
     "bad": "Ce fichier n'a pas pu être lu. Ouvrez-le dans Excel, enregistrez-le en .xlsx et réessayez, ou copiez-collez la liste."
+  },
+  "scannerPeople": {
+    "tab": "Personnes sur la pointeuse",
+    "title": "Personnes enregistrées sur la pointeuse",
+    "help": "Cette page montre les numéros enregistrés sur la pointeuse et ceux qui ont déjà pointé. Pour chaque numéro qui n'est pas encore relié à quelqu'un dans l'application, choisissez l'enseignant ou le membre du personnel, ou créez l'enseignant. Ses pointages déjà faits comptent aussitôt. Rien n'est changé sur la pointeuse.",
+    "ask": "Demander la liste à la pointeuse",
+    "askHelp": "La pointeuse envoie la liste de ses personnes (numéro et nom) dans la minute. Rechargez ensuite cette page.",
+    "noDevice": "Aucune pointeuse approuvée n'est reliée à l'application. Les numéros qui ont pointé apparaissent quand même ci-dessous.",
+    "asked": "Demande envoyée : la pointeuse enverra sa liste dans la minute. Rechargez la page.",
+    "notLinked": "Pas encore reliés à l'application ({n})",
+    "showAll": "Voir tout ({n})",
+    "onlyNotLinked": "Seulement ceux à relier",
+    "allLinked": "Tous les numéros de la pointeuse sont reliés à quelqu'un dans l'application.",
+    "none": "Aucun numéro pour l'instant. Appuyez sur « Demander la liste à la pointeuse ».",
+    "nameOnScanner": "Nom sur la pointeuse",
+    "scans": "Pointages en attente",
+    "inPortal": "Dans l'application",
+    "linkTo": "Choisir la personne…",
+    "link": "Relier",
+    "create": "Créer l'enseignant",
+    "linked": "Numéro relié : les pointages de cette personne comptent maintenant.",
+    "created": "Enseignant créé avec son numéro de pointeuse. Complétez ses cours ci-dessous.",
+    "choosePerson": "Choisissez la personne.",
+    "fix": "Les relier à quelqu'un"
   }
 }

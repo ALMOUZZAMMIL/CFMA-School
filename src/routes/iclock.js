@@ -13,7 +13,8 @@
 //  - an approved device can be tied to one network address;
 //  - nothing else in the portal is reachable this way, and no session or cookie is used.
 // Fingerprints never arrive here: the device keeps them. User and fingerprint records the device
-// may send (table=OPERLOG, BIODATA...) are acknowledged and thrown away without being stored.
+// may send (table=OPERLOG, BIODATA...) are acknowledged; only the people's numbers and names are
+// kept (scanner-people.js), never fingerprints.
 const express = require('express');
 const db = require('../db');
 const log = require('../log');
@@ -69,7 +70,15 @@ r.post('/iclock/cdata', (req, res) => {
   const dev = device(req);
   if (!dev) return plain(res, 'ERROR', 403);
   const table = String(req.query.table || '').toUpperCase();
-  if (table !== 'ATTLOG') return plain(res, 'OK'); // user lists, fingerprints, photos: not stored
+  if (table !== 'ATTLOG') {
+    // The list of people on the scanner (number and name only) is kept, to find people who are
+    // on the scanner but not yet in the portal. Fingerprints, photos and the rest are not stored.
+    if ((table === 'OPERLOG' || table === 'USERINFO' || table === 'USER') && dev.status === 'active') {
+      const n = require('../scanner-people').saveFromDevice(dev.id, typeof req.body === 'string' ? req.body : '');
+      if (n) log.info('scanner sent its list of people', { serial: dev.serial, people: n });
+    }
+    return plain(res, 'OK');
+  }
   const { scans } = scanner.parseLog(typeof req.body === 'string' ? req.body : '');
   if (dev.status === 'disabled') return plain(res, `OK: ${scans.length}`);
   const result = scanner.addScans(scans, { deviceId: dev.id, source: 'device' });
