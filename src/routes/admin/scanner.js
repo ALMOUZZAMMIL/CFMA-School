@@ -2,6 +2,7 @@
 // Administration: fingerprint scanners for teacher attendance.
 //   /admin/scanner        set-up: devices, staff numbers, rules, USB file upload, test scans
 //   /admin/scanner/board  today's lessons as the scans show them, plus what needs a decision
+//   /admin/scanner/people people on the scanner, linked to the portal's teachers and staff
 // Admin role is required (see index.js). Every decision needs a reason and is written to the
 // audit log. Scans themselves can never be changed or deleted (database triggers).
 const express = require('express');
@@ -133,6 +134,46 @@ r.post('/admin/scanner/send-all', (req, res) => {
 r.post('/admin/scanner/enrol/:id', (req, res) => {
   const ok = sync.requestEnrol(int(req.params.id), { by: req.user.id });
   back(res, '/admin/scanner#pins', ok ? 'ok' : 'error', ok ? 'scanner.enrolRequested' : 'scanner.enrolImpossible');
+});
+
+/* ---------- People on the scanner but not in the portal ---------- */
+const people = require('../../scanner-people');
+const { createUser, usernameFor } = require('./shared');
+
+r.get('/admin/scanner/people', (req, res) => {
+  const rows = people.list();
+  res.render('admin/scan-people', {
+    title: req.t('scannerPeople.title'), rows, staff: people.people(), hasActiveDevice: setupData().hasActiveDevice,
+    showAll: req.query.all === '1',
+  });
+});
+
+// Asks the scanners to send the list of people registered on them.
+r.post('/admin/scanner/people/ask', (req, res) => {
+  const n = people.askDevices(req.user.id);
+  back(res, '/admin/scanner/people', n ? 'ok' : 'error', n ? 'scannerPeople.asked' : 'scanner.nothingToSend');
+});
+
+// This scanner number belongs to an existing teacher or staff member.
+r.post('/admin/scanner/people/link', (req, res) => {
+  const pin = str(req.body.pin, 9).replace(/^0+(?=\d)/, '');
+  const err = people.link(pin, int(req.body.user_id), req.user.id);
+  back(res, '/admin/scanner/people', err ? 'error' : 'ok', err || 'scannerPeople.linked');
+});
+
+// Creates the teacher with this scanner number (their name as typed, corrected if needed).
+r.post('/admin/scanner/people/create', (req, res) => {
+  const pin = str(req.body.pin, 9).replace(/^0+(?=\d)/, '');
+  const name = str(req.body.full_name, 120);
+  if (!people.PIN.test(pin) || name.length < 3) return back(res, '/admin/scanner/people', 'error', 'validation.checkFields');
+  if (db.get().prepare('SELECT 1 FROM users WHERE scanner_pin = ?').get(pin)) return back(res, '/admin/scanner/people', 'error', 'scanner.pinDuplicate');
+  let created;
+  db.get().transaction(() => {
+    created = createUser({ username: usernameFor(name), full_name: name, role: 'teacher', language: res.locals.lang || 'fr' }, req.user.id);
+    scanner.setPin(created.id, pin);
+    db.audit({ entity: 'user', entityId: created.id, action: 'scanner_pin', userId: req.user.id, after: { scanner_pin: pin, from: 'scanner_list' } });
+  })();
+  back(res, `/admin/teachers/${created.id}`, 'ok', 'scannerPeople.created');
 });
 
 r.post('/admin/scanner/rules', (req, res) => {
